@@ -24,4 +24,17 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
 
-  # ios: added in M0 once the Xcode project exists (macOS runner, xcodebuild test).
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        run: |
+          xcodebuild test \
+            -project EchoStation.xcodeproj \
+            -scheme EchoStation \
+            -destination 'platform=iOS Simulator,OS=latest,name=iPhone 17 Pro' \
+            -quiet

@@ -1,0 +1,70 @@
+name: EchoStation
+options:
+  bundleIdPrefix: com.echostation
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+packages:
+  Catalog:
+    path: Packages/Catalog
+  NowPlayingResolver:
+    path: Packages/NowPlayingResolver
+  Playback:
+    path: Packages/Playback
+  UI:
+    path: Packages/UI
+  CarPlay:
+    path: Packages/CarPlay
+
+targets:
+  EchoStation:
+    type: application
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - Sources/EchoStation
+    info:
+      path: Sources/EchoStation/Info.plist
+      properties:
+        UIBackgroundModes:
+          - audio
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+    entitlements:
+      path: Sources/EchoStation/EchoStation.entitlements
+    dependencies:
+      - package: Catalog
+        product: Catalog
+      - package: NowPlayingResolver
+        product: NowPlayingResolver
+      - package: Playback
+        product: Playback
+      - package: UI
+        product: UI
+      - package: CarPlay
+        product: CarPlay
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.echostation.app
+        SWIFT_VERSION: "6.0"
+        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: 0.1.0
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+        ENABLE_PREVIEWS: YES
+
+  EchoStationTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - Tests/EchoStationTests
+    dependencies:
+      - target: EchoStation
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.echostation.app.tests
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
