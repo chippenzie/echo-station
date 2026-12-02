@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://echostation.app/schemas/schedule.schema.json",
+  "title": "EchoStation schedule",
+  "description": "One station + year. Each week covers Monday 00:00 to Sunday 24:00 in the listener's local time (spec §9).",
+  "type": "object",
+  "required": ["stationId", "year", "catalogVersion", "rotationWeeks", "weeks"],
+  "additionalProperties": false,
+  "properties": {
+    "stationId": { "type": "string" },
+    "year": { "type": "integer", "minimum": 1960, "maximum": 1979 },
+    "catalogVersion": { "type": "integer", "minimum": 1 },
+    "rotationWeeks": { "type": "integer", "minimum": 1 },
+    "weeks": {
+      "type": "array",
+      "items": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["startSec", "broadcastId", "kind", "durationSec"],
+      "additionalProperties": false,
+      "properties": {
+        "startSec": { "type": "integer", "minimum": 0, "maximum": 604800 },
+        "broadcastId": { "type": ["string", "null"] },
+        "kind": { "enum": ["program", "break_spot", "static"] },
+        "durationSec": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

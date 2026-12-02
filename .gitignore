@@ -1,0 +1,31 @@
+# macOS
+.DS_Store
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.ipa
+*.dSYM.zip
+.swiftpm/
+
+# Node
+node_modules/
+dist/
+coverage/
+*.log
+
+# Pipeline local data
+pipeline/data/
+pipeline/.cache/
+*.sqlite
+*.sqlite-journal
+
+# Temporary audio pulled for transcription
+pipeline/tmp-audio/
+
+# Env / secrets
+.env
+.env.*
+!.env.example

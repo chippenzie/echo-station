@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://echostation.app/schemas/catalog.schema.json",
+  "title": "EchoStation catalog",
+  "type": "object",
+  "required": ["version", "stations", "broadcasts"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "stations": { "type": "array", "items": { "$ref": "#/$defs/station" } },
+    "broadcasts": { "type": "array", "items": { "$ref": "#/$defs/broadcast" } }
+  },
+  "$defs": {
+    "station": {
+      "type": "object",
+      "required": ["id", "kind", "name", "eraStart", "eraEnd", "timeZone", "format"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "kind": { "enum": ["historical", "curated"] },
+        "name": { "type": "string" },
+        "callSign": { "type": "string" },
+        "city": { "type": "string" },
+        "frequency": { "type": "string" },
+        "eraStart": { "type": "integer", "minimum": 1920, "maximum": 2000 },
+        "eraEnd": { "type": "integer", "minimum": 1920, "maximum": 2000 },
+        "timeZone": { "type": "string" },
+        "format": { "type": "string" },
+        "description": { "type": "string" },
+        "artworkURL": { "type": "string", "format": "uri" }
+      }
+    },
+    "broadcast": {
+      "type": "object",
+      "required": ["id", "archiveItemId", "stationIds", "type", "title", "airDatePrecision", "timeSource", "durationSec", "audioURL", "sourcePage", "djNames", "musicContent", "featured"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "archiveItemId": { "type": "string" },
+        "partIndex": { "type": "integer", "minimum": 0 },
+        "stationIds": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "type": { "enum": ["aircheck", "news", "special_event", "commercial", "jingle"] },
+        "title": { "type": "string" },
+        "airDate": { "type": "string", "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$" },
+        "airDatePrecision": { "enum": ["exact", "month", "year", "unknown"] },
+        "airStartLocal": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "dayPart": { "enum": ["morning", "midday", "afternoon", "evening", "overnight"] },
+        "timeSource": { "enum": ["metadata", "transcript", "reviewer", "unknown"] },
+        "durationSec": { "type": "integer", "minimum": 1 },
+        "audioURL": { "type": "string", "format": "uri" },
+        "sourcePage": { "type": "string", "format": "uri" },
+        "djNames": { "type": "array", "items": { "type": "string" } },
+        "musicContent": { "enum": ["none", "telescoped", "full"] },
+        "featured": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://echostation.app/schemas/manifest.schema.json",
+  "title": "EchoStation catalog manifest",
+  "type": "object",
+  "required": ["version", "generatedAt", "catalog", "schedules"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "profile": { "enum": ["personal", "public"] },
+    "catalog": { "$ref": "#/$defs/file" },
+    "schedules": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          { "$ref": "#/$defs/file" },
+          { "type": "object", "required": ["stationId", "year"], "properties": { "stationId": { "type": "string" }, "year": { "type": "integer" } } }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "file": {
+      "type": "object",
+      "required": ["url", "sha256", "bytes"],
+      "properties": {
+        "url": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "bytes": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
