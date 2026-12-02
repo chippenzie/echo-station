@@ -186,7 +186,7 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 - **Published catalog:** versioned JSON files (e.g. `catalog/v{n}/stations.json`, `broadcasts.json`, plus a `manifest.json` that points to the current version).
 - **Scheduler (in the pipeline):** after publishing the catalog, the pipeline generates live schedules (see §9) and publishes them alongside it.
 - **Clients:** fetch the manifest on launch, download the catalog when the version changes, fetch schedules for the station/year being played (cached), and look up what's on now. No scheduling logic on device.
-- **Audio:** always streamed straight from the archive's URLs. We never host, proxy or transcode audio.
+- **Audio:** always streamed straight from the archive's URLs. We never host, proxy or transcode audio. *(Spike 1 confirmed: archive.org returns HTTP 206 Partial Content on all tested files, so `AVPlayer` can seek to any byte offset directly. Time-to-audio from a cold seek is 1.5–4.0 s. No proxy or server-side caching is needed.)*
 
 ### 7.2 Later: small API backend
 - Expected move once the catalog grows or search, sync or accounts are needed (e.g. serverless API + Postgres).
