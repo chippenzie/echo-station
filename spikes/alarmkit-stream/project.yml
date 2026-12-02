@@ -11,6 +11,7 @@ targets:
     deploymentTarget: "26.0"
     sources:
       - Sources
+
     info:
       path: Sources/Info.plist
       properties:
@@ -19,6 +20,7 @@ targets:
         UIBackgroundModes:
           - audio
         NSAlarmKitUsageDescription: "EchoStation uses AlarmKit to wake you to a chosen radio station and year."
+        NSSupportsLiveActivities: true
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
     settings:
@@ -27,4 +29,4 @@ targets:
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: ""
+        DEVELOPMENT_TEAM: LB93A97RWT

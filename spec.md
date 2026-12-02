@@ -367,7 +367,7 @@ GitHub Actions: Linux job for `/pipeline` (lint, typecheck, Vitest, schema valid
 Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an empty test suite. Then four throwaway spikes, each answering one question, with results written into this spec:
 1. **Seeking into archive.org streams:** ✓ DONE. 206 range requests confirmed on all tested files; time-to-audio 1.5–4.0 s. See §12 spike results.
 2. **Tuning audio feel:** ✓ DONE. Smooth at 2–4 streams, no thermal issues; linear volume curve. See §12 spike results.
-3. **AlarmKit + streamed audio:** can an alarm start our stream directly, or must the user tap through first? This decides the alarm design in §9.
+3. **AlarmKit + streamed audio:** ✓ DONE. See §12 spike results.
 4. **Whisper time-check accuracy:** run whisper.cpp on ~10 real airchecks; how many DJ time checks does it catch, and how accurate are the derived start times? This decides how much the pipeline relies on transcription vs. the reviewer.
 
 ### M1 · Hand-made catalog + minimal scheduler (~8–12 h)
@@ -417,7 +417,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - **Music rights:** airchecks contain copyrighted songs, and since 2018 even pre-1972 recordings carry federal digital performance rights. Mitigated by the legal review gate and the `public` catalog profile (§10b).
 - **App Review (5.2.3):** possible rejection or long back-and-forth over third-party streaming rights.
 - **Archive availability:** source files can move or disappear; the catalog pipeline should check links.
-- **Alarm reliability on iOS:** background audio scheduling is restricted; needs a spike early on.
+- **Alarm reliability on iOS:** AlarmKit requires Apple-approved entitlement (gated, like CarPlay Audio). Near-term design uses `UNUserNotificationCenter`; alarm auto-starts audio only after user taps the notification. Apply for AlarmKit access when available.
 - **Sparse coverage:** few airchecks exist for any given station, day and time, so the loop fallback will carry much of live mode.
 
 ## 12. Open questions
@@ -427,6 +427,6 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - Spike results (§10c M0):
   - **Spike 1 (seek-archive-streams) — DONE.** All four archive.org files returned HTTP 206 (range requests supported). Time-to-audio from a cold seek: KYA 1967 Part 1 → 2.1 s, 2.6 s; WABC 1978 (20 MB) → 1.5 s; WABC Dan Ingram (67 MB, seek at 14 min) → 4.0 s. Seek with `toleranceBefore: .zero, toleranceAfter: 2s` is fast enough. **Conclusion:** clock-mirrored live-mode seek-to-offset is viable. Prefetch should begin ~2–3 s before the needle settles on a station to cover the worst case. No special proxy or server-side caching is needed.
   - **Spike 2 (tuning-audio-feel) — DONE.** Crossfade is smooth at all tested prefetch counts (2, 3, 4); no thermal issues at 4 streams. Linear volume curve sounds better than sqrt for this use case. **Conclusion:** prefetch up to 4 nearby streams; use linear volume ramp on distance-to-station for the crossfade.
-  - Spike 3 (alarmkit-stream) — pending.
+  - **Spike 3 (alarmkit-stream) — DONE.** AlarmKit authorization (`.requestAuthorization()`) succeeds and returns `.authorized`. However, `AlarmManager.shared.schedule()` fails with `Error Domain=com.apple.AlarmKit.Alarm Code=0 "(null)"` — an internal framework error that fires before the documented `AlarmManager.AlarmError.maximumLimitReached` case would. Attempting to add an entitlement (`com.apple.developer.alarm`) was rejected by Xcode provisioning as "not a valid entitlement." **Conclusion:** AlarmKit requires an Apple-approved capability that is not available through the standard developer portal (similar to how CarPlay Audio required gated approval). The alarm clock feature in §9 must be redesigned for the near term: use `UNUserNotificationCenter` to fire a notification at the scheduled time; on tap, the app opens and immediately seeks to the right offset and plays. Apply for AlarmKit access as a follow-up once Apple makes the entitlement requestable. The `alarmUpdates` async sequence for auto-triggering audio on `.alerting` state remains the right long-term design.
   - Spike 4 (whisper-time-checks) — pending.
 - Milestones / build plan.

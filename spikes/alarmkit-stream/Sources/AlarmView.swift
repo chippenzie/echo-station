@@ -1,52 +1,121 @@
 import SwiftUI
 import AlarmKit
+import AppIntents
 import AVFoundation
 
-private let testStreamURL = "https://archive.org/download/KYA_San_Francisco_06-05-70/KYA_San_Francisco_06-05-70.mp3"
+// AlarmKit requires a Metadata type even when you don't need custom fields.
+struct RadioAlarmMetadata: AlarmMetadata {
+    var stationName: String
+}
+
+// Called when the user taps "Stop" on the Live Activity alarm card.
+// AppIntents run in the main app process on iOS 26 — a good place to stop audio.
+struct StopRadioIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Stop Radio"
+    func perform() async throws -> some IntentResult { .result() }
+}
+
+// One of the spike-1 confirmed archive.org URLs (HTTP 206 / seekable).
+private let testStreamURL = "https://archive.org/download/KYA_San_Francisco_09-22-67/KYA%20San%20Francisco%2009-22-67%20%281%29.mp3"
 
 @MainActor
 @Observable
 final class AlarmModel {
     var statusMessage = "Idle"
-    var alarmScheduled = false
+    var authState: AlarmManager.AuthorizationState = .notDetermined
+    var scheduledAlarmID: UUID?
+    var alarmState: Alarm.State?
+    var audioPlaying = false
+
     private var player: AVPlayer?
+    private var watchTask: Task<Void, Never>?
 
     func requestPermission() async {
         do {
-            try await AlarmManager.shared.requestAuthorization()
-            statusMessage = "Permission granted"
+            authState = try await AlarmManager.shared.requestAuthorization()
+            statusMessage = "Authorization: \(String(describing: authState))"
         } catch {
-            statusMessage = "Permission error: \(error)"
+            statusMessage = "Auth error: \(error)"
         }
     }
 
-    func scheduleAlarm(minutesFromNow: Int) {
+    func scheduleAlarm(minutesFromNow: Int) async {
+        let alarmID = UUID()
         let fireDate = Date.now.addingTimeInterval(TimeInterval(minutesFromNow * 60))
 
-        // AlarmKit alarm attributes are defined per-app. This spike uses the simplest
-        // possible alarm — no custom UI, just a standard system alert.
-        // The key question is what happens to audio after the alert fires.
-        let alarm = Alarm(
-            id: "spike-alarm",
-            schedule: .oneTime(date: fireDate),
-            attributes: AlarmAttributes(
-                title: "EchoStation Spike",
-                body: "Alarm fired — did audio start automatically?"
+        // AlarmPresentation.Alert: use the iOS 26.1+ init if available,
+        // otherwise fall back to the deprecated init that requires stopButton.
+        let alert: AlarmPresentation.Alert
+        if #available(iOS 26.1, *) {
+            alert = AlarmPresentation.Alert(
+                title: "EchoStation – KYA 1967",
+                secondaryButton: AlarmButton(
+                    text: "Snooze", textColor: .white, systemImageName: "clock.arrow.circlepath"
+                )
             )
+        } else {
+            alert = AlarmPresentation.Alert(
+                title: "EchoStation – KYA 1967",
+                stopButton: AlarmButton(
+                    text: "Stop", textColor: .white, systemImageName: "stop.fill"
+                )
+            )
+        }
+
+        let attributes = AlarmAttributes<RadioAlarmMetadata>(
+            presentation: AlarmPresentation(alert: alert),
+            metadata: RadioAlarmMetadata(stationName: "KYA"),
+            tintColor: .orange
         )
+
+        let config = AlarmManager.AlarmConfiguration<RadioAlarmMetadata>.alarm(
+            schedule: .fixed(fireDate),
+            attributes: attributes,
+            stopIntent: StopRadioIntent()
+        )
+
         do {
-            try AlarmManager.shared.set(alarm)
-            alarmScheduled = true
-            statusMessage = "Alarm set for \(minutesFromNow) min from now"
+            let alarm = try await AlarmManager.shared.schedule(id: alarmID, configuration: config)
+            scheduledAlarmID = alarm.id
+            alarmState = alarm.state
+            statusMessage = "Alarm set for \(minutesFromNow) min (state: \(alarm.state))"
+            startWatchingAlarms()
+        } catch let e as AlarmManager.AlarmError {
+            switch e {
+            case .maximumLimitReached:
+                statusMessage = "Error: maximumLimitReached — try cancelling existing alarms or check entitlement"
+            @unknown default:
+                statusMessage = "AlarmError: \(e)"
+            }
         } catch {
-            statusMessage = "Schedule error: \(error)"
+            let nsErr = error as NSError
+            statusMessage = "Schedule error — domain:\(nsErr.domain) code:\(nsErr.code)\n\(nsErr.localizedDescription)"
+        }
+    }
+
+    // Watch AlarmKit updates so we can auto-start audio when the alarm fires.
+    // KEY QUESTION: will this fire when the app is backgrounded/killed?
+    private func startWatchingAlarms() {
+        watchTask?.cancel()
+        watchTask = Task {
+            for await alarms in AlarmManager.shared.alarmUpdates {
+                guard let id = scheduledAlarmID,
+                      let alarm = alarms.first(where: { $0.id == id }) else { continue }
+                alarmState = alarm.state
+                statusMessage = "Alarm state → \(alarm.state)"
+                if alarm.state == .alerting && !audioPlaying {
+                    // Spike observation point: does this line execute automatically
+                    // when the device is locked / app is backgrounded?
+                    startAudio()
+                }
+            }
         }
     }
 
     func startAudio() {
         guard let url = URL(string: testStreamURL) else { return }
         do {
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+            try AVAudioSession.sharedInstance().setCategory(.playback)
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
             statusMessage = "Audio session error: \(error)"
@@ -54,13 +123,45 @@ final class AlarmModel {
         }
         player = AVPlayer(url: url)
         player?.play()
-        statusMessage = "Audio playing"
+        audioPlaying = true
+        statusMessage = "▶ Audio playing"
     }
 
     func stopAudio() {
         player?.pause()
         player = nil
-        statusMessage = "Audio stopped"
+        audioPlaying = false
+        statusMessage = "■ Audio stopped"
+    }
+
+    func cancelAlarm() {
+        guard let id = scheduledAlarmID else { return }
+        do {
+            try AlarmManager.shared.cancel(id: id)
+            scheduledAlarmID = nil
+            alarmState = nil
+            statusMessage = "Alarm cancelled"
+        } catch {
+            statusMessage = "Cancel error: \(error)"
+        }
+        watchTask?.cancel()
+        watchTask = nil
+    }
+
+    func cancelAllAlarms() {
+        do {
+            let alarms = try AlarmManager.shared.alarms
+            for alarm in alarms {
+                try? AlarmManager.shared.cancel(id: alarm.id)
+            }
+            scheduledAlarmID = nil
+            alarmState = nil
+            statusMessage = "Cancelled \(alarms.count) alarm(s)"
+        } catch {
+            statusMessage = "List error: \(error)"
+        }
+        watchTask?.cancel()
+        watchTask = nil
     }
 }
 
@@ -70,34 +171,66 @@ struct AlarmView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Setup") {
-                    Button("Request AlarmKit permission") {
+                Section("1. Authorization") {
+                    HStack {
+                        Text("State")
+                        Spacer()
+                        Text(String(describing: model.authState)).foregroundStyle(.secondary)
+                    }
+                    Button("Request permission") {
                         Task { await model.requestPermission() }
                     }
                 }
 
-                Section("Schedule alarm") {
-                    Button("Set alarm in 2 minutes") { model.scheduleAlarm(minutesFromNow: 2) }
-                    Button("Set alarm in 5 minutes") { model.scheduleAlarm(minutesFromNow: 5) }
+                Section("2. Schedule alarm") {
+                    Button("Set alarm in 1 minute") {
+                        Task { await model.scheduleAlarm(minutesFromNow: 1) }
+                    }
+                    .disabled(model.authState != .authorized)
+
+                    Button("Set alarm in 2 minutes") {
+                        Task { await model.scheduleAlarm(minutesFromNow: 2) }
+                    }
+                    .disabled(model.authState != .authorized)
+
+                    Button("Cancel all alarms", role: .destructive) {
+                        model.cancelAllAlarms()
+                    }
                 }
 
-                Section("Manual audio control") {
-                    Button("▶ Start stream") { model.startAudio() }
-                    Button("■ Stop stream") { model.stopAudio() }
+                Section("3. Manual audio (baseline)") {
+                    Button("▶ Start stream now") { model.startAudio() }
+                    Button("■ Stop stream") { model.stopAudio() }.disabled(!model.audioPlaying)
                 }
 
                 Section("Status") {
-                    Text(model.statusMessage)
-                        .foregroundStyle(.secondary)
+                    if let state = model.alarmState {
+                        HStack {
+                            Text("Alarm state")
+                            Spacer()
+                            Text("\(state)").foregroundStyle(.secondary)
+                        }
+                    }
+                    Text(model.statusMessage).foregroundStyle(.secondary)
                 }
 
-                Section("Instructions") {
-                    Text("1. Grant permission\n2. Set an alarm\n3. Lock the device\n4. Observe: does audio start without a tap?")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                Section("What to observe") {
+                    Text("""
+                    1. Grant permission.
+                    2. Set a 1-min alarm.
+                    3. Lock the phone.
+                    4. Wait for the alarm to fire.
+                    5. Record:
+                       • Did the alarm card appear on the lock screen?
+                       • Did audio start automatically WITHOUT tapping?
+                       • Or did audio only start after opening the app?
+                    This answers whether AlarmKit can wake EchoStation to stream audio hands-free.
+                    """)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("AlarmKit Spike")
+            .navigationTitle("Spike 3: AlarmKit")
         }
     }
 }

@@ -15,7 +15,7 @@
 		63F0BB444898109580249604 /* TuningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TuningView.swift; sourceTree = "<group>"; };
 		6B1E8A7DCC6EEC6F0736CD4E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		DCE201F6538551D8B01B2E6A /* TuningAudioFeelApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TuningAudioFeelApp.swift; sourceTree = "<group>"; };
-		E3A817F8AC27F43493B5375E /* TuningAudioFeel.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TuningAudioFeel.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E3A817F8AC27F43493B5375E /* TuningAudioFeel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TuningAudioFeel.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -75,7 +75,6 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					A1122B2F83D9B7BD8E39E55D = {
-						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -118,7 +117,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = LWXMGNHSWX;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Sources/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -126,7 +125,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.echostation.spike.tuning;
+				PRODUCT_BUNDLE_IDENTIFIER = com.echostation.spike.tuning.chip;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -139,7 +138,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = LWXMGNHSWX;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Sources/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -147,7 +146,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.echostation.spike.tuning;
+				PRODUCT_BUNDLE_IDENTIFIER = com.echostation.spike.tuning.chip;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
