@@ -74,10 +74,6 @@ final class TuningModel {
         // Start prefetch for nearby stations.
         for station in nearby {
             if players[station.id] == nil, let url = URL(string: station.url) {
-                do {
-                    try AVAudioSession.sharedInstance().setCategory(.playback)
-                    try AVAudioSession.sharedInstance().setActive(true)
-                } catch {}
                 let p = AVPlayer(url: url)
                 p.volume = Float(stationVolumes[station.id] ?? 0)
                 p.play()
@@ -159,14 +155,20 @@ struct TuningView: View {
                     .gesture(
                         DragGesture(minimumDistance: 2)
                             .onChanged { value in
-                                if value.startLocation == value.location {
-                                    // First event in this drag — capture base offset.
-                                    dragBaseOffset = model.offsetX
-                                }
-                                let newOffset = dragBaseOffset - value.translation.width
-                                model.scroll(to: newOffset, viewWidth: geo.size.width)
+                                model.scroll(to: dragBaseOffset - value.translation.width,
+                                             viewWidth: geo.size.width)
+                            }
+                            .onEnded { _ in
+                                // Persist position so the next drag starts from here.
+                                dragBaseOffset = model.offsetX
                             }
                     )
+                    .onAppear {
+                        // Start the dial centered on the first station (KYA at 0.20).
+                        let initial = stations[0].position * 2400 - geo.size.width / 2
+                        dragBaseOffset = max(0, initial)
+                        model.scroll(to: dragBaseOffset, viewWidth: geo.size.width)
+                    }
                 }
                 .frame(height: 100)
                 .background(Color(white: 0.08))
@@ -174,6 +176,10 @@ struct TuningView: View {
                 debugOverlay
             }
             .navigationTitle("Spike 2: Tuning Feel")
+            .onAppear {
+                try? AVAudioSession.sharedInstance().setCategory(.playback)
+                try? AVAudioSession.sharedInstance().setActive(true)
+            }
             .onDisappear { model.stopAll() }
         }
     }

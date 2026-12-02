@@ -73,7 +73,7 @@ Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits a
   - **Long-press = scan mode:** steps through stations in that direction, playing about 5 seconds of each, until the listener taps again (which stays on the current station). Scan mode is shown by a pulsing "SCAN" indicator on the dial glass.
   - **Same behaviour everywhere:** next/previous on the lock screen, headphones and CarPlay step through stations in the current year, exactly like the on-screen buttons (`MPRemoteCommandCenter` next/previous track).
   - VoiceOver: "Next station" / "Previous station", announcing the station name on arrival.
-- **Behaviour while tuning:** passing over a station momentarily plays its live audio (crossfaded with static), as on a real radio. Audio for nearby stations is prefetched so this feels instant.
+- **Behaviour while tuning:** passing over a station momentarily plays its live audio (crossfaded with static), as on a real radio. Audio for nearby stations is prefetched so this feels instant. *(Spike 2: prefetch up to 4 streams with no thermal cost; linear volume ramp on needle distance sounds better than a sqrt curve.)*
 - **Station info** under the dial: call sign, city, year, DJ and day part, when known. Tapping it opens Now Playing.
 
 ### Now Playing (full screen, opened from station info or the mini-player)
@@ -366,7 +366,7 @@ GitHub Actions: Linux job for `/pipeline` (lint, typecheck, Vitest, schema valid
 ### M0 · Setup + spikes (~10–15 h)
 Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an empty test suite. Then four throwaway spikes, each answering one question, with results written into this spec:
 1. **Seeking into archive.org streams:** ✓ DONE. 206 range requests confirmed on all tested files; time-to-audio 1.5–4.0 s. See §12 spike results.
-2. **Tuning audio feel:** a single screen with a swipeable scale; crossfade static with 2–3 prefetched live streams by needle distance. Is it smooth? How many streams can be prefetched before it costs too much bandwidth or battery?
+2. **Tuning audio feel:** ✓ DONE. Smooth at 2–4 streams, no thermal issues; linear volume curve. See §12 spike results.
 3. **AlarmKit + streamed audio:** can an alarm start our stream directly, or must the user tap through first? This decides the alarm design in §9.
 4. **Whisper time-check accuracy:** run whisper.cpp on ~10 real airchecks; how many DJ time checks does it catch, and how accurate are the derived start times? This decides how much the pipeline relies on transcription vs. the reviewer.
 
@@ -426,7 +426,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - Legal review outcomes (§10b).
 - Spike results (§10c M0):
   - **Spike 1 (seek-archive-streams) — DONE.** All four archive.org files returned HTTP 206 (range requests supported). Time-to-audio from a cold seek: KYA 1967 Part 1 → 2.1 s, 2.6 s; WABC 1978 (20 MB) → 1.5 s; WABC Dan Ingram (67 MB, seek at 14 min) → 4.0 s. Seek with `toleranceBefore: .zero, toleranceAfter: 2s` is fast enough. **Conclusion:** clock-mirrored live-mode seek-to-offset is viable. Prefetch should begin ~2–3 s before the needle settles on a station to cover the worst case. No special proxy or server-side caching is needed.
-  - Spike 2 (tuning-audio-feel) — pending.
+  - **Spike 2 (tuning-audio-feel) — DONE.** Crossfade is smooth at all tested prefetch counts (2, 3, 4); no thermal issues at 4 streams. Linear volume curve sounds better than sqrt for this use case. **Conclusion:** prefetch up to 4 nearby streams; use linear volume ramp on distance-to-station for the crossfade.
   - Spike 3 (alarmkit-stream) — pending.
   - Spike 4 (whisper-time-checks) — pending.
 - Milestones / build plan.
