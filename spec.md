@@ -1,6 +1,6 @@
-# EchoStation: Spec (DRAFT v0.14)
+# EchoStation: Spec (DRAFT v0.17)
 
-> Status: brainstorming. Sections marked **OPEN** are still being decided.
+> Status: spec complete enough to start M0. Remaining unknowns are listed in §12 and get resolved by the M0 spikes.
 
 ## 1. Overview
 A native iOS app (with CarPlay) that plays archived radio broadcasts from the 1960s and 1970s.
@@ -37,7 +37,7 @@ Android (native) follows later.
 - The listener picks a **year** (year dial) and a **station** (station dial). The station dial shows only stations with material for that year (± a small tolerance for curated channels).
 - The app drops them into whatever is "on air" right now.
 - **Clock-mirrored with loop fallback:** at 6:49pm on a Tuesday, the station plays material that aired around a Tuesday evening in that station's era. When the archive has no match for that time slot, it fills from the station's general loop.
-- No skipping or seeking in live mode.
+- No skipping or seeking within a broadcast in live mode (seek buttons change stations; see §4b).
 - **Shared timeline for free:** schedules are precomputed by the pipeline and keyed to the local clock. Everyone tuned to the same station and year in the same time zone hears the same moment, with no streaming server.
 
 ### 4.2 Library mode (on demand)
@@ -56,7 +56,7 @@ Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits a
 │ ▏  ▏  ▏  ▏  ▏  ┃  ▏  ▏  ▏  ▏  ▏  ▏     │  ← needle fixed in center
 │               WABC                    │
 └───────────────────────────────────────┘
-            ( ◉ tune knob )
+        |◀◀      ( ◉ tune knob )      ▶▶|      ← seek buttons
    Now on WABC · New York · 1968
    Dan Ingram · weekday afternoon
 ```
@@ -67,6 +67,12 @@ Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits a
   - Approaching a station, its audio fades in and the static fades out (signal strength = distance from the station's frequency).
   - Haptic detent clicks as the needle passes each station.
   - On release, the scale snaps to the nearest station.
+- **Seek buttons (◀◀ / ▶▶)** on either side of the knob jump to the previous/next station on the scale for the current year, like seek on a car radio:
+  - The needle sweeps to the station with a short static burst, then the station fades in (the same audio behaviour as tuning by hand, compressed into about half a second), plus a haptic tick on arrival.
+  - Seek wraps around: ▶▶ on the last station goes to the first, so the curated band is part of the loop.
+  - **Long-press = scan mode:** steps through stations in that direction, playing about 5 seconds of each, until the listener taps again (which stays on the current station). Scan mode is shown by a pulsing "SCAN" indicator on the dial glass.
+  - **Same behaviour everywhere:** next/previous on the lock screen, headphones and CarPlay step through stations in the current year, exactly like the on-screen buttons (`MPRemoteCommandCenter` next/previous track).
+  - VoiceOver: "Next station" / "Previous station", announcing the station name on arrival.
 - **Behaviour while tuning:** passing over a station momentarily plays its live audio (crossfaded with static), as on a real radio. Audio for nearby stations is prefetched so this feels instant.
 - **Station info** under the dial: call sign, city, year, DJ and day part, when known. Tapping it opens Now Playing.
 
@@ -74,7 +80,7 @@ Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits a
 - Station artwork/logo, call sign, city, frequency.
 - Air date (shown with its precision, e.g. "Summer 1968" when only approximate) and DJ.
 - **Source:** "From the Internet Archive", with links to the item page and the uploader.
-- Controls: live mode shows play/stop only (no seek or skip), plus a favorite toggle; library mode adds scrubber, ±15 s and next part.
+- Controls: live mode shows play/stop and previous/next station (no seeking within a broadcast), plus a favorite toggle; library mode adds scrubber, ±15 s and next part.
 - No "up next" or context notes in v1. The schedule lookup still returns what's next, but only so the app can prefetch it.
 
 ### Library tab
@@ -114,7 +120,7 @@ The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play
 Built from CarPlay audio templates (`CPTabBarTemplate`, `CPListTemplate`/`CPGridTemplate`, `CPNowPlayingTemplate`). Live radio only; no library in the car.
 - **Favorites tab:** presets and stations as large one-tap items.
 - **Stations tab:** every station with material in the **last-used year** (whatever year was last selected on the phone, persisted). The tab title shows the year, e.g. "Stations · 1968".
-- **Now Playing:** the standard template with station, year, DJ and artwork. Previous/next buttons step through favorites (like car-radio presets), since live mode has no skipping.
+- **Now Playing:** the standard template with station, year, DJ and artwork. Previous/next buttons seek to the previous/next station in the last-used year, matching the phone. Favorites stay one tap away in the Favorites tab.
 - No static or tuning-strip effects in the car: switching stations is a clean crossfade.
 
 ## 4d. Art direction
@@ -228,7 +234,7 @@ Files play **as-is**: no trim points or edits.
 - **Bulk actions:** approve all high-confidence entries for a station; set type for a selection (e.g. mark a batch as jingles).
 - **Coverage view:** for each station × year, how many approved hours exist per day part, to spot gaps in live mode.
 
-## 8. Data model (DRAFT)
+## 8. Data model
 All times in a broadcast's **local time at its station**, stored with an IANA time zone.
 
 **Station**
@@ -311,7 +317,7 @@ nowPlaying(schedule, listenerLocalDateTime) -> (entry, offsetSec, upNext[])
 
 **Alarm clock radio:** schedules a wake time; at the wake time the app tunes in live mode to the chosen station and year. *(Built on AlarmKit (iOS 26). Open question: can an alarm start our own streamed audio directly, or must the user tap through first? Needs a spike early on.)*
 
-## 10. Testing strategy (DRAFT)
+## 10. Testing strategy
 - **Scheduler (highest value, pipeline, Vitest):** unit tests with a fixture catalog: determinism (same inputs, same schedule), tier loosening, no repeats inside the window, breaks inserted correctly, week boundaries, sparse and empty years. Plus property tests (fast-check): no gaps or overlaps, every entry references an approved broadcast.
 - **Lookup conformance:** shared golden vectors in `/shared/fixtures/lookup/*.json` (schedule + local time → expected entry and offset, incl. DST changes and week rollover). iOS (and later Android) must pass them.
 - **Catalog:** JSON schema validation in the pipeline and in client tests; decoding tests for every model.
@@ -353,6 +359,60 @@ GitHub Actions: Linux job for `/pipeline` (lint, typecheck, Vitest, schema valid
 
 **Analytics:** privacy-friendly anonymous basics (e.g. TelemetryDeck): app opens, station/year tuned, listen duration buckets, library plays, playback errors (incl. dead URLs). No user IDs, no tracking, no third-party ads, so the App Store privacy label stays "Data Not Linked to You". Crash reports via Xcode Organizer.
 
+## 10c. Build plan
+**Pace:** a few hours a week, so milestones stay small and each one ends with something that runs. Effort estimates are rough focused hours, not calendar dates.
+**Order:** iOS first against a hand-made catalog; the pipeline comes after the first TestFlight build.
+
+### M0 · Setup + spikes (~10–15 h)
+Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an empty test suite. Then four throwaway spikes, each answering one question, with results written into this spec:
+1. **Seeking into archive.org streams:** can `AVPlayer` start mid-file quickly on real KYA/WABC MP3s? Measure time-to-audio at a random offset; check whether the server honours range requests.
+2. **Tuning audio feel:** a single screen with a swipeable scale; crossfade static with 2–3 prefetched live streams by needle distance. Is it smooth? How many streams can be prefetched before it costs too much bandwidth or battery?
+3. **AlarmKit + streamed audio:** can an alarm start our stream directly, or must the user tap through first? This decides the alarm design in §9.
+4. **Whisper time-check accuracy:** run whisper.cpp on ~10 real airchecks; how many DJ time checks does it catch, and how accurate are the derived start times? This decides how much the pipeline relies on transcription vs. the reviewer.
+
+### M1 · Hand-made catalog + minimal scheduler (~8–12 h)
+- Hand-write `catalog.json` with ~20–40 real broadcasts: KYA, WABC, a few jingles/commercials, and the "60s/70s Top 40" channel.
+- `/shared` JSON schemas for the catalog and schedules.
+- A minimal TypeScript schedule generator (§9.1) with its core tests. This later becomes the pipeline's scheduler, so live mode is real from the start.
+- Golden lookup fixtures (§10).
+
+### M2 · Live dial on iPhone (~25–35 h)
+- Catalog loading (bundled JSON behind `CatalogRepository`), schedule lookup, live playback with seek-to-offset.
+- Radio tab: year strip, tuning scale, needle, tune knob, seek buttons, scan mode, static and fade-in, haptics, snap.
+- Hi-fi art direction (§4d): faceplate, dial glass, decade backlight.
+- Lock screen / remote commands (next/previous station).
+- Tests: lookup conformance, playback integration against a local test server, dial snapshot tests.
+
+### M3 · CarPlay → TestFlight #1 (~10–15 h)
+- Apply for the CarPlay audio entitlement early (start the request during M0, since approval can take a while).
+- Favorites (minimal: presets + stations, needed for the CarPlay Favorites tab), CarPlay tabs, Now Playing template.
+- **TestFlight #1 (personal):** dial + CarPlay, with the hand-made catalog bundled.
+
+### M4 · Pipeline: ingest, parse, review (~25–35 h)
+- Targeted Internet Archive discovery for the seed stations, metadata fetch, parser + tests, SQLite draft store.
+- Review UI: queue, item view with audio preview, bulk actions, coverage view.
+
+### M5 · Time of day + publishing (~15–25 h)
+- whisper.cpp time-check extraction (scope set by spike 4).
+- Publish button: dry-run diff, schema validation, schedule generation, `GitHubPagesTarget`, `personal`/`public` profiles.
+- App switches from the bundled catalog to the published catalog (manifest + cache). Nightly link check in CI.
+
+### M6 · Rest of v1 → TestFlight #2 (~30–40 h)
+- Library tab, full Now Playing, Favorites tab polish, Settings (alarm per spike 3, sleep timer, static volume, tip jar, analytics, about), 3-step intro, accessibility pass, app icon.
+- **TestFlight #2:** full v1 feature set, personal catalog.
+
+### M7 · Public release track (time depends on legal review)
+- Legal review (§10b) → decide the public catalog profile.
+- App Review notes and documentation, privacy label, App Store listing and screenshots.
+- Submit.
+
+### Later
+- API backend (§7.2) and move to S3 + CloudFront.
+- Broad-crawl ingest, iCloud sync for favorites.
+- Android (native Kotlin) against the same catalog and schedules.
+
+**Total to TestFlight #1:** about 55–75 h (M0–M3). **To full v1 on TestFlight:** about 125–175 h (M0–M6).
+
 ## 11. Risks
 - **Music rights:** airchecks contain copyrighted songs, and since 2018 even pre-1972 recordings carry federal digital performance rights. Mitigated by the legal review gate and the `public` catalog profile (§10b).
 - **App Review (5.2.3):** possible rejection or long back-and-forth over third-party streaming rights.
@@ -364,5 +424,5 @@ GitHub Actions: Linux job for `/pipeline` (lint, typecheck, Vitest, schema valid
 - Settings marked *(Assumed)* in §4b.
 - Art direction: pick the specific wide technical sans; tune the amber values.
 - Legal review outcomes (§10b).
+- Spike results (§10c M0).
 - Milestones / build plan.
-- AlarmKit spike: can an alarm start streamed audio directly?
