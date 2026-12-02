@@ -365,7 +365,7 @@ GitHub Actions: Linux job for `/pipeline` (lint, typecheck, Vitest, schema valid
 
 ### M0 · Setup + spikes (~10–15 h)
 Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an empty test suite. Then four throwaway spikes, each answering one question, with results written into this spec:
-1. **Seeking into archive.org streams:** can `AVPlayer` start mid-file quickly on real KYA/WABC MP3s? Measure time-to-audio at a random offset; check whether the server honours range requests.
+1. **Seeking into archive.org streams:** ✓ DONE. 206 range requests confirmed on all tested files; time-to-audio 1.5–4.0 s. See §12 spike results.
 2. **Tuning audio feel:** a single screen with a swipeable scale; crossfade static with 2–3 prefetched live streams by needle distance. Is it smooth? How many streams can be prefetched before it costs too much bandwidth or battery?
 3. **AlarmKit + streamed audio:** can an alarm start our stream directly, or must the user tap through first? This decides the alarm design in §9.
 4. **Whisper time-check accuracy:** run whisper.cpp on ~10 real airchecks; how many DJ time checks does it catch, and how accurate are the derived start times? This decides how much the pipeline relies on transcription vs. the reviewer.
@@ -424,5 +424,9 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - Settings marked *(Assumed)* in §4b.
 - Art direction: pick the specific wide technical sans; tune the amber values.
 - Legal review outcomes (§10b).
-- Spike results (§10c M0).
+- Spike results (§10c M0):
+  - **Spike 1 (seek-archive-streams) — DONE.** All four archive.org files returned HTTP 206 (range requests supported). Time-to-audio from a cold seek: KYA 1967 Part 1 → 2.1 s, 2.6 s; WABC 1978 (20 MB) → 1.5 s; WABC Dan Ingram (67 MB, seek at 14 min) → 4.0 s. Seek with `toleranceBefore: .zero, toleranceAfter: 2s` is fast enough. **Conclusion:** clock-mirrored live-mode seek-to-offset is viable. Prefetch should begin ~2–3 s before the needle settles on a station to cover the worst case. No special proxy or server-side caching is needed.
+  - Spike 2 (tuning-audio-feel) — pending.
+  - Spike 3 (alarmkit-stream) — pending.
+  - Spike 4 (whisper-time-checks) — pending.
 - Milestones / build plan.
