@@ -1,0 +1,368 @@
+# EchoStation: Spec (DRAFT v0.14)
+
+> Status: brainstorming. Sections marked **OPEN** are still being decided.
+
+## 1. Overview
+A native iOS app (with CarPlay) that plays archived radio broadcasts from the 1960s and 1970s.
+Listeners either "tune in" to a station as if it were live, or browse and play individual broadcasts on demand.
+Android (native) follows later.
+
+## 2. Goals and non-goals
+**Goals**
+- Feel like real radio: turn the dial, land mid-broadcast, hear DJs, jingles, ads and news.
+- Work well in the car through CarPlay.
+- Keep infrastructure light: start as a personal project, but design so it can grow into a public app.
+
+**Non-goals (v1)**
+- Hosting or uploading our own audio (content comes from public archives).
+- Social features.
+- Android (planned later, so the shared parts must stay platform-neutral).
+
+## 3. Users and audience
+- Phase 1: personal use and portfolio piece.
+- Phase 2: public App Store release. Needs a rights/licensing review first (see Risks).
+
+## 4. v1 feature set
+- Live mode dial and library mode (below).
+- Favorites (stations and station+year presets), stored on device (iCloud sync later).
+- Now-playing details: station, air date, DJ, source attribution.
+- Sleep timer, plus an alarm-clock radio that wakes you to a chosen station and year.
+- Lock screen and CarPlay controls.
+- **Deferred:** offline downloads (would mean storing audio on device).
+
+**UI direction:** a retro tuner dial for live mode (station dial plus year dial, static between stations); clean modern lists for the library and for CarPlay.
+
+## 4a. Listening modes
+### 4.1 Live mode (the dial)
+- The listener picks a **year** (year dial) and a **station** (station dial). The station dial shows only stations with material for that year (± a small tolerance for curated channels).
+- The app drops them into whatever is "on air" right now.
+- **Clock-mirrored with loop fallback:** at 6:49pm on a Tuesday, the station plays material that aired around a Tuesday evening in that station's era. When the archive has no match for that time slot, it fills from the station's general loop.
+- No skipping or seeking in live mode.
+- **Shared timeline for free:** schedules are precomputed by the pipeline and keyed to the local clock. Everyone tuned to the same station and year in the same time zone hears the same moment, with no streaming server.
+
+### 4.2 Library mode (on demand)
+- Browse and search broadcasts by station, year, city, DJ and type.
+- Full playback controls: play, pause, seek, skip.
+
+## 4b. Screens (iPhone)
+### Navigation
+Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits above the tab bar on every tab except Radio while something is playing.
+
+### Radio tab (live mode)
+```
+   1964  1965  1966 [1968] 1969  1970      ← year strip
+┌───────────────────────────────────────┐
+│ 550   770   1060   1260   1500   kHz  │  ← tuning scale
+│ ▏  ▏  ▏  ▏  ▏  ┃  ▏  ▏  ▏  ▏  ▏  ▏     │  ← needle fixed in center
+│               WABC                    │
+└───────────────────────────────────────┘
+            ( ◉ tune knob )
+   Now on WABC · New York · 1968
+   Dan Ingram · weekday afternoon
+```
+- **Year strip:** swipeable row of years (1960–1979). Years with no material for any station are greyed and skipped. Changing the year rebuilds the scale with that year's stations.
+- **Tuning scale:** a horizontal vintage frequency scale; swipe it (or turn the knob) under a fixed center needle. Historical stations sit at their real frequency. Curated channels go on their own "band" segment at the end of the scale (e.g. an "EchoStation" band), since they have no real frequency.
+- **Tuning feel:**
+  - Static plays while the needle is between stations.
+  - Approaching a station, its audio fades in and the static fades out (signal strength = distance from the station's frequency).
+  - Haptic detent clicks as the needle passes each station.
+  - On release, the scale snaps to the nearest station.
+- **Behaviour while tuning:** passing over a station momentarily plays its live audio (crossfaded with static), as on a real radio. Audio for nearby stations is prefetched so this feels instant.
+- **Station info** under the dial: call sign, city, year, DJ and day part, when known. Tapping it opens Now Playing.
+
+### Now Playing (full screen, opened from station info or the mini-player)
+- Station artwork/logo, call sign, city, frequency.
+- Air date (shown with its precision, e.g. "Summer 1968" when only approximate) and DJ.
+- **Source:** "From the Internet Archive", with links to the item page and the uploader.
+- Controls: live mode shows play/stop only (no seek or skip), plus a favorite toggle; library mode adds scrubber, ±15 s and next part.
+- No "up next" or context notes in v1. The schedule lookup still returns what's next, but only so the app can prefetch it.
+
+### Library tab
+Sections, top to bottom, with search at the top (station, DJ, city, year):
+- **Featured:** a handful of hand-picked broadcasts (flag set in the review UI).
+- **By station:** station list → years → broadcasts.
+- **By year:** 1960–1979 → broadcasts.
+- **Special events:** news and special event broadcasts.
+- **Jingles & ads:** short clips, playable as a shuffled reel.
+
+A broadcast row shows station, date, DJ and duration. Tapping plays in library mode. Multi-part recordings show "Part 1 of 3" and continue automatically.
+
+### Favorites tab
+- Two kinds:
+  - **Presets** (station + year, e.g. "KYA 1968") tune live mode to exactly that.
+  - **Stations** (any year) tune to the station in the currently selected year, or its nearest year with material.
+- Added from the heart on the Radio tab and Now Playing (choose "this station" or "this station in 1968"). Reorder by drag; swipe to delete.
+- Presets also appear as one-tap buttons in CarPlay.
+
+### First launch
+A 3-step intro (skippable), then the dial:
+1. "Tune into the past": the dial; turn it to find stations.
+2. The year strip: pick any year from 1960–1979.
+3. The library: browse and replay individual broadcasts.
+
+The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play ready.
+
+### Settings tab
+- **Alarm:** create and edit alarms. Each has a time, repeat days and a source (a preset, or a station + year). Built on AlarmKit (§9).
+- **Sleep timer:** also reachable from a moon button on Now Playing. Options: 15 / 30 / 45 / 60 / 90 min. Audio fades out over the final minute, then stops.
+- **Tuning static:** volume slider and an off switch. *(Assumed.)*
+- **Support EchoStation:** tip jar.
+- **Analytics:** on/off (default on, anonymous). *(Assumed.)*
+- **About:** credits, Internet Archive attribution, takedown contact, catalog version.
+
+## 4c. CarPlay
+Built from CarPlay audio templates (`CPTabBarTemplate`, `CPListTemplate`/`CPGridTemplate`, `CPNowPlayingTemplate`). Live radio only; no library in the car.
+- **Favorites tab:** presets and stations as large one-tap items.
+- **Stations tab:** every station with material in the **last-used year** (whatever year was last selected on the phone, persisted). The tab title shows the year, e.g. "Stations · 1968".
+- **Now Playing:** the standard template with station, year, DJ and artwork. Previous/next buttons step through favorites (like car-radio presets), since live mode has no skipping.
+- No static or tuning-strip effects in the car: switching stations is a clean crossfade.
+
+## 4d. Art direction
+**Direction: 70s hi-fi receiver.** Think of a high-end stereo receiver from the mid-70s: a brushed-silver faceplate, a long black-glass dial window with a backlit frequency scale, a white needle, and heavy machined knobs.
+
+**Rendering: lightly dimensional.** Mostly flat, illustrated shapes with a few touches of depth: a soft sheen on the dial glass, a subtle bevel and highlight on the knob, a faint glow around the backlit numerals and needle. No photoreal textures. Built in SwiftUI (shapes, gradients, Canvas) rather than bitmaps where possible, so it scales and themes cleanly.
+
+**Era shift: snap by decade.** Same radio for every year; only the **backlight color** changes. Years 1960–1969 get a warm amber backlight (tube-radio glow), and 1970–1979 get the classic receiver blue. There's no blending between them: crossing from 1969 to 1970 on the year strip does a short (~300 ms) crossfade of the glow. Faceplate and typography stay constant.
+
+**Palette (starting point)**
+| role | value |
+|---|---|
+| Faceplate | brushed silver `#C9C9C4`, edges `#8A8A86` |
+| Dial glass | near-black `#0D1416` |
+| Backlight, 1970s | blue `#5FD3E0`, ticks `#2C7D88` |
+| Backlight, 1960s | amber `#F2B55A` (to tune), ticks around `#7A5B2D` |
+| Needle | off-white `#F2F2EE` |
+| Labels on faceplate | charcoal `#1A1A18` |
+
+**Typography:** a **wide technical sans** (squared, extended letterforms like 70s receivers and space-age signage, in the Eurostile family of styles) for the faceplate, dial labels and section headers. Choose an openly licensed font (e.g. from Google Fonts) to avoid licensing costs. SF Pro everywhere else for readability. Numerals on the dial use tabular figures.
+
+**Beyond the Radio tab: accents everywhere.** Library, Favorites and Settings use standard iOS layouts and controls, but take on the palette:
+- the current decade's backlight color as the app tint
+- silver and charcoal surfaces in light mode; the dial glass color as the dark-mode background
+- receiver-style lettering for section headers
+
+The mini-player looks like a slim slice of the dial window.
+
+**Light and dark mode:** the dial window is always dark glass. The faceplate is silver in light mode and graphite (`#2A2A28`) in dark mode.
+
+**Accessibility:** both backlight colors must keep 4.5:1 contrast for text on the dark glass. Reduce Motion disables the glow animation and needle inertia. All controls get VoiceOver labels; the tuning scale is adjustable with VoiceOver swipe up/down to step between stations. Dynamic Type applies everywhere except the dial graphics.
+
+**App icon:** a close-up of the backlit dial window and needle (to explore).
+
+## 5. Content
+### 5.1 Seed content (from a survey of the Internet Archive, Dec 2026)
+A search for audio matching "aircheck" with dates 1960–1979 returned about 1,160 items. In the 200 most-downloaded, the stations with the most material were KYA San Francisco (37 items, 1967–79), KMPX San Francisco (12), WABC New York (10, 1962–78), XERB (9), KSAN (9), KHJ Los Angeles (8), WCBS, KMET, KFRC, WNEW and WRKO. Many more items exist without date metadata.
+
+**Recommended first slice:**
+- **KYA San Francisco**: the deepest dated run, a good stress test for the year dial and clock-mirrored matching.
+- **WABC New York**: iconic Top 40 station spanning both decades.
+- **"60s/70s Top 40" curated channel**: mixes everything approved, so live mode always has something to play while station coverage stays thin.
+- A pool of era jingles and commercials (PAMS jingles etc.) for breaks.
+
+### 5.2 Scope
+- **Source:** public archives only (e.g. Internet Archive airchecks and collections). Audio streams from the source; we store metadata only.
+- **In scope:** music radio airchecks, news and special events, vintage commercials and jingles.
+- **Out of scope (v1):** old-time radio dramas.
+- **Stations:**
+  - *Historical stations*, built from airchecks of a real station (e.g. WABC New York, 1968).
+  - *Curated channels*, grouped by era or format and mixing many sources (e.g. "60s Top 40").
+- Commercials and jingles fill breaks between programs in live mode (see §9).
+
+## 6. Platforms
+- iOS first, native (Swift/SwiftUI), **minimum iOS 26**, with CarPlay audio app support.
+- Android later, native (Kotlin). Scheduling happens in the pipeline (later the API), so clients only look up precomputed schedules and both platforms behave identically by construction.
+
+## 7. Architecture
+### 7.1 v1: static catalog, no server
+- **Catalog pipeline (TypeScript/Node):** queries Internet Archive metadata (advanced search + item metadata APIs), auto-parses station, air date and time of day from identifiers, titles and descriptions, and writes draft entries to a local store (SQLite).
+- **Review tool (small local web UI):** served by the pipeline (e.g. Vite + React front end on a local Node server). Table of draft entries with inline audio preview; fix station, date, time and type, then approve or reject. A `publish` command exports approved entries to the catalog JSON. TypeScript types for the catalog are shared with the future API.
+- **Hosting:** GitHub Pages for now (publish = push to a `gh-pages` branch or a separate data repo); planned move to AWS S3 + CloudFront. Publishing goes through a `PublishTarget` interface (`GitHubPagesTarget`, later `S3Target`), and clients read one configurable base URL, so the move is a config change.
+- **Published catalog:** versioned JSON files (e.g. `catalog/v{n}/stations.json`, `broadcasts.json`, plus a `manifest.json` that points to the current version).
+- **Scheduler (in the pipeline):** after publishing the catalog, the pipeline generates live schedules (see §9) and publishes them alongside it.
+- **Clients:** fetch the manifest on launch, download the catalog when the version changes, fetch schedules for the station/year being played (cached), and look up what's on now. No scheduling logic on device.
+- **Audio:** always streamed straight from the archive's URLs. We never host, proxy or transcode audio.
+
+### 7.2 Later: small API backend
+- Expected move once the catalog grows or search, sync or accounts are needed (e.g. serverless API + Postgres).
+- **Design rule for v1:** clients reach the catalog only through a `CatalogRepository` interface, and the JSON uses the same shapes the API will return. Moving from the CDN to the API then changes one implementation, not the app.
+
+### 7.3 iOS client (proposed)
+- Swift + SwiftUI, AVFoundation (`AVPlayer`/`AVQueuePlayer`) for streaming, `MPNowPlayingInfoCenter` + `MPRemoteCommandCenter` for the lock screen.
+- CarPlay via the CarPlay audio app templates (`CPListTemplate`, `CPNowPlayingTemplate`).
+- Local persistence for the cached catalog and favorites (SwiftData).
+- Alarm clock radio via AlarmKit (iOS 26).
+- Modules: `Catalog` (repository + cache, incl. schedules), `NowPlayingResolver` (schedule lookup), `Playback`, `UI`, `CarPlay`.
+
+## 7a. Pipeline: what the source metadata looks like
+From a sample of KYA, KFRC, KGO and KCBS items on the Internet Archive (Dec 2026):
+- **Station and city** are usually in the identifier (`KYA_San_Francisco_06-05-70`, `kfrc-san-francisco-rick-shaw-1-17-77`), with mixed case and separators.
+- **DJ name** sometimes appears between city and date; usually it's absent.
+- **Dates** are often two-digit years in mixed formats (`MM-DD-YY`, `M.D.YY`); the century must be inferred. The same station shows up in multiple eras (KYA 1969 and KYA 1994), so the date-range filter matters.
+- **Time of day is almost never present.** Clock-mirrored matching depends on recovering it some other way.
+- Some items are compilations or retrospectives, not single broadcasts.
+
+## 7b. Pipeline stages
+1. **Discover:** targeted Internet Archive searches per seed station (call sign + city + "aircheck", date range 1960–1979). Saved queries live in `pipeline/config/stations.yaml`. A broad-crawl mode comes later.
+2. **Fetch metadata:** item metadata + file list for each hit. Keep audio files only (MP3/OGG derivatives preferred for streaming). **Each audio file becomes one Broadcast**; files from the same item are linked (`archiveItemId`, `partIndex`).
+3. **Parse:** extract station, city, DJ and date from identifier, title and description using a set of ordered regex rules with tests. Two-digit years resolve to 19xx when that falls inside the station's known era. Every parsed field records its source and confidence.
+4. **Resolve time of day,** in priority order:
+   1. **File/item metadata**, if it has an explicit broadcast date/time
+   2. **Transcript time checks:** speech-to-text over the recording; find DJ time checks ("it's 7:15 on KYA") and station IDs; derive air start = time check − offset into file
+   3. **Reviewer** sets it by ear
+   4. **Unknown**, then the item is eligible only for the loose scheduling tiers
+   
+   **Engine:** local Whisper via whisper.cpp (runs on the dev Mac; no API cost). Words with timestamps are needed to compute offsets.
+
+   Transcription downloads audio temporarily for processing only. Nothing is stored or re-hosted beyond the transcript text.
+5. **Draft store:** SQLite, one row per Broadcast plus evidence (parsed fields, transcript hits).
+6. **Review (local web UI):** approve, reject or edit each draft (see 7c).
+7. **Publish (button in the review UI):** export approved Broadcasts → catalog JSON, validate against `/shared` schemas, generate schedules (§9), write manifest, push to the hosting target. Shows a diff summary (added/removed/changed) and asks for confirmation first.
+8. **Link check (nightly):** HEAD-request every audio URL; mark failures and alert. Broken items are dropped at the next publish.
+
+Files play **as-is**: no trim points or edits.
+
+## 7c. Review UI
+- **Queue view:** a table of drafts filterable by station, year, status and confidence; low-confidence fields highlighted.
+- **Item view:** audio player (streams from the archive), parsed fields with their source, transcript with time-check hits marked (click to jump), editable station/date/time/type/DJ/notes, approve/reject.
+- **Publish button:** runs the publish stage with a dry-run diff first.
+- **Bulk actions:** approve all high-confidence entries for a station; set type for a selection (e.g. mark a batch as jingles).
+- **Coverage view:** for each station × year, how many approved hours exist per day part, to spot gaps in live mode.
+
+## 8. Data model (DRAFT)
+All times in a broadcast's **local time at its station**, stored with an IANA time zone.
+
+**Station**
+| field | type | notes |
+|---|---|---|
+| id | string | slug, e.g. `wabc-1968` |
+| kind | enum | `historical` or `curated` |
+| name | string | "WABC 77" |
+| callSign, city, frequency | string? | historical stations only |
+| eraStart, eraEnd | year | e.g. 1966–1969 |
+| timeZone | string | IANA, e.g. `America/New_York` |
+| format | string | "Top 40", "Progressive FM", "News" |
+| description, artworkURL | string? | |
+
+**Broadcast** (one archived recording)
+| field | type | notes |
+|---|---|---|
+| id | string | stable id (archive identifier + file) |
+| archiveItemId | string | Internet Archive item |
+| partIndex | int? | order within a multi-file item |
+| stationIds | [string] | historical station, plus any curated channels it appears on |
+| type | enum | `aircheck`, `news`, `special_event`, `commercial`, `jingle` |
+| title | string | |
+| airDate | date? | may be unknown or approximate |
+| airDatePrecision | enum | `exact`, `month`, `year`, `unknown` |
+| airStartLocal | time? | time of day it aired, if known |
+| dayPart | enum? | `morning`, `midday`, `afternoon`, `evening`, `overnight` (fallback when exact time unknown) |
+| timeSource | enum | `metadata`, `transcript`, `reviewer`, `unknown` |
+| durationSec | int | |
+| audioURL | URL | direct stream URL at the archive |
+| sourcePage | URL | archive item page (attribution) |
+| djNames | [string] | |
+| notes | string? | reviewer notes (not shown in v1) |
+| featured | bool | shown in Library → Featured |
+| musicContent | enum | `none` (talk/news/ads), `telescoped` (songs cut), `full` (complete songs). Set in review. |
+| reviewStatus | enum | `approved` only appears in the published catalog |
+
+**Schedule** (one per station + year, published as `schedules/{stationId}/{year}.json`)
+| field | type | notes |
+|---|---|---|
+| stationId, year | | |
+| catalogVersion | int | |
+| rotationWeeks | int | e.g. 4: week to use = ISO week number mod 4 |
+| weeks | [[ScheduleEntry]] | each week covers Mon 00:00 → Sun 24:00 local |
+
+**ScheduleEntry**: `startSec` (seconds from Monday 00:00), `broadcastId`, `kind` (`program`, `break_spot`, `static`), `durationSec`.
+
+**CatalogManifest**: `version`, `generatedAt`, file URLs and checksums for the catalog and each schedule file.
+
+**On-device only:** `Favorite { stationId | broadcastId, addedAt }`, `PlaybackPosition { broadcastId, positionSec }` (library mode resume).
+
+## 9. Scheduling algorithm (live mode)
+Scheduling runs **in the pipeline** (TypeScript), not on device. It moves to the API later with the same code.
+
+### 9.1 Generation (pipeline)
+For each (station, year), generate `rotationWeeks` (default 4) full weeks, Monday 00:00 → Sunday 24:00 in station-agnostic local time. Seeded PRNG: `seed = hash(stationId, year, weekIndex, catalogVersion)`, so output is reproducible. Starting with the cursor at Monday 00:00:
+1. **Pick a program** for the cursor time, loosening the match step by step until a candidate exists:
+   1. same weekday + air start within ±30 min of the cursor time
+   2. same weekday type (weekday/weekend) + same day part
+   3. same day part, any day
+   4. any program for this station and year (the loop)
+   5. the station's nearest year (if the year has no material)
+   
+   Within a tier, the PRNG picks among the candidates, skipping anything used in the previous N hours (default 6).
+2. **Place it** at the cursor and advance by its duration.
+3. **Break:** add 1–3 era-matched commercials/jingles (year ± 2), then a short static entry (~1–2 s; the sound is bundled in the app), then advance.
+4. Repeat to the end of the week. The last item is trimmed at Sunday 24:00, and the next week starts cleanly.
+
+Only (station, year) pairs with material are generated. Size estimate: about 1,000 entries per week, so a few hundred KB per file before gzip.
+
+### 9.2 Lookup (clients)
+```
+nowPlaying(schedule, listenerLocalDateTime) -> (entry, offsetSec, upNext[])
+```
+- `weekIndex = isoWeek(now) mod rotationWeeks`; `t = seconds since Monday 00:00 local`; binary-search the entry that covers `t`; seek to `t - entry.startSec`.
+- Mirrors the listener's local clock: same station, year and time zone means the same moment for everyone.
+- **Failure handling:** if an audio URL fails, skip to the next entry and report the bad URL (feeds the link checker).
+- **Stale schedules:** if the catalog version changed, keep playing the cached schedule until the current item ends, then switch.
+- Later API equivalent: `GET /stations/{id}/schedule?year=1968&at=<ISO time>` returns the current entry + up next.
+
+**Alarm clock radio:** schedules a wake time; at the wake time the app tunes in live mode to the chosen station and year. *(Built on AlarmKit (iOS 26). Open question: can an alarm start our own streamed audio directly, or must the user tap through first? Needs a spike early on.)*
+
+## 10. Testing strategy (DRAFT)
+- **Scheduler (highest value, pipeline, Vitest):** unit tests with a fixture catalog: determinism (same inputs, same schedule), tier loosening, no repeats inside the window, breaks inserted correctly, week boundaries, sparse and empty years. Plus property tests (fast-check): no gaps or overlaps, every entry references an approved broadcast.
+- **Lookup conformance:** shared golden vectors in `/shared/fixtures/lookup/*.json` (schedule + local time → expected entry and offset, incl. DST changes and week rollover). iOS (and later Android) must pass them.
+- **Catalog:** JSON schema validation in the pipeline and in client tests; decoding tests for every model.
+- **Pipeline:** parser unit tests against a corpus of real archive identifiers/titles (e.g. `KYA_San_Francisco_06-05-70`, `kfrc-san-francisco-rick-shaw-1-17-77`) with expected fields; time-check extractor tests over sample transcript snippets ("it's 7:15", "quarter past seven", "twelve minutes before eight") incl. AM/PM inference; publish dry-run tests (schema-valid output, correct diff); `PublishTarget` contract tests; a nightly link checker for audio URLs.
+- **Playback:** integration tests with a local test audio server (seek, failure skip, interruptions); manual checklist for lock screen and CarPlay (CarPlay Simulator).
+- **UI:** a few XCUITest smoke flows (tune dial, change year, favorite, open library item); snapshot tests for the dial.
+
+## 10a. Repo and CI
+Monorepo:
+```
+/ios        Xcode project (app + CarPlay), Swift packages per module
+/android    (later)
+/pipeline   TypeScript: archive ingest, parser, scheduler, review UI, publish
+/shared     JSON schemas for catalog/schedules, golden test fixtures
+spec.md
+```
+GitHub Actions: Linux job for `/pipeline` (lint, typecheck, Vitest, schema validation); macOS job for `/ios` (build + unit tests + lookup conformance); a scheduled nightly link check of audio URLs.
+
+## 10b. Public release
+**Business model:** free, no ads, with an optional tip jar (consumable in-app purchases). Have the lawyer confirm that tips are compatible with the Internet Archive's noncommercial-use terms.
+
+**Rights plan: legal review gate + talk-heavy content first**
+- **Gate:** no public App Store release until a lawyer has reviewed music rights, Internet Archive terms and App Store Guideline 5.2.3. Until then, distribution is personal and TestFlight only.
+- **Two catalog profiles,** chosen at publish time:
+  - `personal`: every approved Broadcast.
+  - `public`: only `musicContent` ∈ {`none`, `telescoped`} (news, special events, jingles, commercials, telescoped airchecks), plus anything the lawyer clears.
+  
+  The review UI shows how each profile affects coverage, since the public profile will be much thinner.
+- **Questions for the lawyer:**
+  - Does live mode qualify as non-interactive webcasting under the statutory license (SoundExchange for recordings; ASCAP/BMI/SESAC for compositions)?
+  - Do "up next" or now-playing details conflict with that license's conditions?
+  - What is the status of library (on-demand) mode, which isn't eligible for the statutory license?
+  - Does streaming from archive.org (not re-hosting) change anything?
+  - Do tips count as commercial use?
+- **App Review prep:** Guideline 5.2.3 rejections that ask for "documentary evidence" of rights are common for radio/streaming apps. Prepare a review note explaining the content source and attribution, plus whatever documentation the legal review produces. Precedent: other Internet Archive client apps are on the App Store.
+- **Attribution:** every now-playing screen links to the archive item page (`sourcePage`) and the uploader. Add a takedown contact and a fast path to drop an item from the catalog (reject in review UI, then publish).
+
+**Accounts:** none. Favorites and settings stay on device; iCloud sync later.
+
+**Analytics:** privacy-friendly anonymous basics (e.g. TelemetryDeck): app opens, station/year tuned, listen duration buckets, library plays, playback errors (incl. dead URLs). No user IDs, no tracking, no third-party ads, so the App Store privacy label stays "Data Not Linked to You". Crash reports via Xcode Organizer.
+
+## 11. Risks
+- **Music rights:** airchecks contain copyrighted songs, and since 2018 even pre-1972 recordings carry federal digital performance rights. Mitigated by the legal review gate and the `public` catalog profile (§10b).
+- **App Review (5.2.3):** possible rejection or long back-and-forth over third-party streaming rights.
+- **Archive availability:** source files can move or disappear; the catalog pipeline should check links.
+- **Alarm reliability on iOS:** background audio scheduling is restricted; needs a spike early on.
+- **Sparse coverage:** few airchecks exist for any given station, day and time, so the loop fallback will carry much of live mode.
+
+## 12. Open questions
+- Settings marked *(Assumed)* in §4b.
+- Art direction: pick the specific wide technical sans; tune the amber values.
+- Legal review outcomes (§10b).
+- Milestones / build plan.
+- AlarmKit spike: can an alarm start streamed audio directly?
