@@ -111,11 +111,29 @@ public final class RadioViewModel {
     public func togglePower() async {
         if isPowered {
             playback?.pause()
-            playback = nil
+            // Keep the player alive — don't nil it out
             isPowered = false
         } else {
             isPowered = true
-            await tuneToCurrentStation()
+            guard let playback,
+                  let catalog,
+                  let station = currentStation,
+                  let tz = TimeZone(identifier: station.timeZone),
+                  let schedule = try? BundledScheduleRepository().loadSchedule(
+                      stationId: station.id, year: selectedYear) else {
+                await tuneToCurrentStation()
+                return
+            }
+            let resolver = NowPlayingResolver(schedule: schedule, catalog: catalog)
+            guard let result = resolver.nowPlaying(at: Date(), timeZone: tz),
+                  result.broadcast?.id == playback.broadcast.id else {
+                // Broadcast changed while off — full retune
+                await tuneToCurrentStation()
+                return
+            }
+            // Same broadcast — seek to current live offset in the existing stream
+            nowPlaying = result
+            await playback.seek(to: result.offsetSec)
         }
     }
 

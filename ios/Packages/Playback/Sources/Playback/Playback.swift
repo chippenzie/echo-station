@@ -57,6 +57,19 @@ public final class PlaybackController {
         if case .playing = state { state = .paused }
     }
 
+    /// Seek to a new offset within the already-loaded stream and resume playing.
+    /// Fast when the stream is already buffered near the target.
+    public func seek(to offsetSec: Int) async {
+        state = .loading
+        currentOffsetSec = offsetSec
+        let target = CMTime(seconds: Double(offsetSec), preferredTimescale: 1000)
+        await player.seek(to: target,
+                          toleranceBefore: .zero,
+                          toleranceAfter: CMTime(seconds: 2, preferredTimescale: 1))
+        player.play()
+        state = .playing
+    }
+
     // MARK: Private helpers
 
     private func observeStatus(item: AVPlayerItem, startSec: Int) {
