@@ -1,6 +1,108 @@
-// Playback: AVPlayer/AVQueuePlayer streaming, MPNowPlayingInfoCenter,
-// MPRemoteCommandCenter, seek-to-offset. Implemented in M2.
+import AVFoundation
 import Catalog
 import NowPlayingResolver
 
-public enum Playback {}
+// MARK: - PlaybackController
+
+/// Streams one broadcast from archive.org and seeks to the right offset on load.
+///
+/// Create a new instance to change the broadcast; reuse it to play/pause.
+/// `offsetSec` is seconds into the audio file (= `NowPlayingResult.offsetSec`).
+@MainActor
+@Observable
+public final class PlaybackController {
+
+    public enum State: Sendable {
+        case loading
+        case playing
+        case paused
+        case failed(any Error)
+    }
+
+    // MARK: Observable state
+
+    public private(set) var state: State = .loading
+    /// Seconds into the current audio file, updated every second.
+    public private(set) var currentOffsetSec: Int
+    public let broadcast: Broadcast
+
+    // MARK: Private
+
+    @ObservationIgnored private let player: AVPlayer
+    @ObservationIgnored nonisolated(unsafe) private var timeObserverToken: Any?
+    @ObservationIgnored nonisolated(unsafe) private var statusObservation: NSKeyValueObservation?
+
+    // MARK: Init
+
+    public init(broadcast: Broadcast, offsetSec: Int) {
+        self.broadcast = broadcast
+        self.currentOffsetSec = offsetSec
+
+        let item = AVPlayerItem(url: broadcast.audioURL)
+        player = AVPlayer(playerItem: item)
+
+        observeStatus(item: item, startSec: offsetSec)
+        observeTime()
+    }
+
+    // MARK: Controls
+
+    public func play() {
+        player.play()
+        if case .paused = state { state = .playing }
+    }
+
+    public func pause() {
+        player.pause()
+        if case .playing = state { state = .paused }
+    }
+
+    // MARK: Private helpers
+
+    private func observeStatus(item: AVPlayerItem, startSec: Int) {
+        statusObservation = item.observe(\.status, options: [.initial, .new]) { item, _ in
+            switch item.status {
+            case .readyToPlay:
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    let target = CMTime(seconds: Double(startSec), preferredTimescale: 1000)
+                    // toleranceAfter:2s matches spike-1 results (1.5–4.0 s to audio)
+                    await self.player.seek(to: target,
+                                           toleranceBefore: .zero,
+                                           toleranceAfter: CMTime(seconds: 2, preferredTimescale: 1))
+                    self.player.play()
+                    self.state = .playing
+                }
+            case .failed:
+                let err = item.error ?? URLError(.unknown)
+                Task { @MainActor [weak self] in
+                    self?.state = .failed(err)
+                }
+            default:
+                break
+            }
+        }
+    }
+
+    private func observeTime() {
+        timeObserverToken = player.addPeriodicTimeObserver(
+            forInterval: CMTime(value: 1, timescale: 1),
+            queue: .main
+        ) { [weak self] time in
+            // queue: .main guarantees we're on the main actor
+            MainActor.assumeIsolated {
+                self?.currentOffsetSec = Int(time.seconds)
+            }
+        }
+    }
+
+    deinit {
+        statusObservation?.invalidate()
+        let token = timeObserverToken
+        let p = player
+        if let token {
+            // removeTimeObserver must be called on the same thread as addPeriodicTimeObserver
+            DispatchQueue.main.async { p.removeTimeObserver(token) }
+        }
+    }
+}
