@@ -4,16 +4,20 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@9.15.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "generate-schedules": "tsx src/export-schedules.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
+    "tsx": "^4.23.16",
     "typescript": "^5.7.0",
     "vitest": "^2.1.0"
   }
