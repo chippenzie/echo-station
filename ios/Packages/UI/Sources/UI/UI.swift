@@ -1,8 +1,6 @@
-// UI: shared SwiftUI components — tuning dial, year strip, mini-player,
-// Now Playing, Library, Favorites. Implemented in M2.
+// UI: shared SwiftUI components for EchoStation.
+// Public entry point: RadioView.
 import SwiftUI
 import Catalog
 import NowPlayingResolver
 import Playback
-
-public enum EchoStationUI {}

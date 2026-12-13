@@ -86,14 +86,10 @@ public protocol CatalogRepository: Sendable {
 }
 
 public final class BundledCatalogRepository: CatalogRepository, @unchecked Sendable {
-    private let bundle: Bundle
-
-    public init(bundle: Bundle = .main) {
-        self.bundle = bundle
-    }
+    public init() {}
 
     public func loadCatalog() async throws -> CatalogDocument {
-        guard let url = bundle.url(forResource: "catalog", withExtension: "json") else {
+        guard let url = Bundle.module.url(forResource: "catalog", withExtension: "json") else {
             throw CatalogError.fileNotFound("catalog.json")
         }
         let data = try Data(contentsOf: url)

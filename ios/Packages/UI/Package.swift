@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "UI",
-    platforms: [.iOS(.v26)],
+    platforms: [.iOS(.v26), .macOS(.v14)],
     products: [
         .library(name: "UI", targets: ["UI"]),
     ],

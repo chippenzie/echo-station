@@ -1,13 +1,8 @@
 import SwiftUI
+import UI
 
 struct ContentView: View {
     var body: some View {
-        // Placeholder until M2.
-        Text("EchoStation")
-            .font(.largeTitle)
+        RadioView()
     }
-}
-
-#Preview {
-    ContentView()
 }

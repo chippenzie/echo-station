@@ -76,15 +76,11 @@ public struct NowPlayingResolver: Sendable {
 // MARK: - BundledScheduleRepository
 
 public final class BundledScheduleRepository: @unchecked Sendable {
-    private let bundle: Bundle
-
-    public init(bundle: Bundle = .main) {
-        self.bundle = bundle
-    }
+    public init() {}
 
     public func loadSchedule(stationId: String, year: Int) throws -> Schedule {
         let name = "\(stationId)-\(year)"
-        guard let url = bundle.url(forResource: name, withExtension: "json") else {
+        guard let url = Bundle.module.url(forResource: name, withExtension: "json") else {
             throw ScheduleError.fileNotFound("\(name).json")
         }
         let data = try Data(contentsOf: url)

@@ -11,7 +11,8 @@ let package = Package(
         .package(path: "../Catalog"),
     ],
     targets: [
-        .target(name: "NowPlayingResolver", dependencies: ["Catalog"]),
+        .target(name: "NowPlayingResolver", dependencies: ["Catalog"],
+                resources: [.process("Resources")]),
         .testTarget(name: "NowPlayingResolverTests", dependencies: ["NowPlayingResolver"]),
     ]
 )
