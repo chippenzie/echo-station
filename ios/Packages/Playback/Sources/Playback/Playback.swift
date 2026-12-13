@@ -98,6 +98,7 @@ public final class PlaybackController {
 
     deinit {
         statusObservation?.invalidate()
+        player.pause()
         let token = timeObserverToken
         let p = player
         if let token {

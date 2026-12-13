@@ -7,58 +7,62 @@ import Catalog
 /// scrolls left/right under it. Drag release snaps to the nearest station.
 public struct DialView: View {
     let stations: [Station]
-    @Binding var selectedIndex: Int
+    /// Source of truth from parent (e.g. seek buttons). Drives .onChange sync.
+    let selectedIndex: Int
     var onTune: (Int) async -> Void
 
+    /// Drives the visual position immediately on drag end, independent of async onTune.
+    @State private var displayIndex: Int = 0
     @State private var dragOffset: CGFloat = 0
-    @State private var isSnapping = false
 
     private let stationSpacing: CGFloat = 110
     private let dialHeight: CGFloat = 88
-    private let tickHeight: CGFloat = 24
 
-    public init(stations: [Station], selectedIndex: Binding<Int>, onTune: @escaping (Int) async -> Void) {
+    public init(stations: [Station], selectedIndex: Int, onTune: @escaping (Int) async -> Void) {
         self.stations = stations
-        self._selectedIndex = selectedIndex
+        self.selectedIndex = selectedIndex
         self.onTune = onTune
+        self._displayIndex = State(initialValue: selectedIndex)
     }
 
     public var body: some View {
         GeometryReader { geo in
             ZStack {
-                dialTrack
+                dialBackground
                 stationMarkers(centerX: geo.size.width / 2)
                 needle
             }
             .contentShape(Rectangle())
-            .gesture(dragGesture(viewWidth: geo.size.width))
+            .gesture(dragGesture)
         }
         .frame(height: dialHeight)
         .clipped()
+        .onChange(of: selectedIndex) { _, new in
+            // Seek buttons or year change updated the parent — sync visuals
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                displayIndex = new
+                dragOffset = 0
+            }
+        }
     }
 
     // MARK: Sub-views
 
-    private var dialTrack: some View {
-        Rectangle()
-            .fill(Color(white: 0.15))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    private var dialBackground: some View {
+        Rectangle().fill(Color(white: 0.08))
     }
 
-    // Markers for every station, offset so the selected one stays centered
     private func stationMarkers(centerX: CGFloat) -> some View {
         HStack(alignment: .bottom, spacing: 0) {
             ForEach(stations.indices, id: \.self) { i in
                 StationMarkerView(
                     station: stations[i],
-                    isSelected: i == selectedIndex
+                    isSelected: i == displayIndex
                 )
                 .frame(width: stationSpacing)
             }
         }
         .offset(x: markerOffset(centerX: centerX))
-        .animation(.spring(response: 0.3, dampingFraction: 0.75), value: selectedIndex)
-        .animation(isSnapping ? .spring(response: 0.3, dampingFraction: 0.75) : nil, value: dragOffset)
     }
 
     private var needle: some View {
@@ -78,24 +82,24 @@ public struct DialView: View {
     // MARK: Geometry
 
     private func markerOffset(centerX: CGFloat) -> CGFloat {
-        let selectedCenter = CGFloat(selectedIndex) * stationSpacing + stationSpacing / 2
+        let selectedCenter = CGFloat(displayIndex) * stationSpacing + stationSpacing / 2
         return centerX - selectedCenter + dragOffset
     }
 
     // MARK: Gesture
 
-    private func dragGesture(viewWidth: CGFloat) -> some Gesture {
+    private var dragGesture: some Gesture {
         DragGesture(minimumDistance: 4)
             .onChanged { v in
-                isSnapping = false
                 dragOffset = v.translation.width
             }
             .onEnded { v in
-                let stationsPerPoint = 1.0 / stationSpacing
-                let indexDelta = Int((-v.translation.width * stationsPerPoint).rounded())
-                let newIndex = max(0, min(stations.count - 1, selectedIndex + indexDelta))
-                isSnapping = true
-                dragOffset = 0
+                let indexDelta = Int((-v.translation.width / stationSpacing).rounded())
+                let newIndex = max(0, min(stations.count - 1, displayIndex + indexDelta))
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                    displayIndex = newIndex
+                    dragOffset = 0
+                }
                 if newIndex != selectedIndex {
                     Task { await onTune(newIndex) }
                 }

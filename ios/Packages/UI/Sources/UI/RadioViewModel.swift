@@ -18,6 +18,7 @@ public final class RadioViewModel {
     public private(set) var loadState: LoadState = .loading
     public private(set) var nowPlaying: NowPlayingResult?
     public private(set) var playback: PlaybackController?
+    public private(set) var isPowered: Bool = true
 
     public var selectedYear: Int = 1967
 
@@ -106,6 +107,17 @@ public final class RadioViewModel {
 
     public func play() { playback?.play() }
     public func pause() { playback?.pause() }
+
+    public func togglePower() async {
+        if isPowered {
+            playback?.pause()
+            playback = nil
+            isPowered = false
+        } else {
+            isPowered = true
+            await tuneToCurrentStation()
+        }
+    }
 
     // MARK: Private
 

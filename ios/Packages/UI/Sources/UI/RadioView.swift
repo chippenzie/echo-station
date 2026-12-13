@@ -40,9 +40,14 @@ public struct RadioView: View {
 
             Divider()
 
-            dialBlock
-                .frame(maxWidth: .infinity)
-                .background(Color(white: 0.08))
+            DialView(
+                stations: vm.stationsForCurrentYear,
+                selectedIndex: vm.currentStationIndex
+            ) { index in
+                await vm.tune(to: index)
+            }
+            .frame(maxWidth: .infinity)
+            .opacity(vm.isPowered ? 1 : 0.3)
 
             Divider()
 
@@ -52,26 +57,14 @@ public struct RadioView: View {
                 playback: vm.playback
             )
 
-            seekButtons
-                .padding(.bottom, 20)
+            controls
+                .padding(.vertical, 20)
         }
     }
 
-    private var dialBlock: some View {
-        VStack(spacing: 0) {
-            DialView(
-                stations: vm.stationsForCurrentYear,
-                selectedIndex: Binding(
-                    get: { vm.currentStationIndex },
-                    set: { _ in }  // mutations go through onTune
-                )
-            ) { index in
-                await vm.tune(to: index)
-            }
-        }
-    }
+    // MARK: Controls row
 
-    private var seekButtons: some View {
+    private var controls: some View {
         HStack(spacing: 48) {
             Button {
                 Task { await vm.previousStation() }
@@ -80,6 +73,11 @@ public struct RadioView: View {
                     .font(.title2)
             }
             .accessibilityLabel("Previous station")
+            .disabled(!vm.isPowered)
+
+            PowerButton(isPowered: vm.isPowered) {
+                Task { await vm.togglePower() }
+            }
 
             Button {
                 Task { await vm.nextStation() }
@@ -88,8 +86,34 @@ public struct RadioView: View {
                     .font(.title2)
             }
             .accessibilityLabel("Next station")
+            .disabled(!vm.isPowered)
         }
-        .padding(.top, 16)
         .foregroundStyle(.primary)
+    }
+}
+
+// MARK: - PowerButton
+
+private struct PowerButton: View {
+    let isPowered: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(isPowered ? "ON" : "OFF")
+                .font(.system(size: 13, weight: .bold, design: .monospaced))
+                .foregroundStyle(isPowered ? Color.black : Color.secondary)
+                .frame(width: 52, height: 52)
+                .background(
+                    Circle()
+                        .fill(isPowered ? Color.yellow : Color(white: 0.2))
+                )
+                .overlay(
+                    Circle()
+                        .strokeBorder(Color(white: 0.4), lineWidth: 1)
+                )
+        }
+        .accessibilityLabel(isPowered ? "Turn off" : "Turn on")
+        .animation(.easeInOut(duration: 0.15), value: isPowered)
     }
 }
