@@ -12,10 +12,6 @@ let package = Package(
     ],
     targets: [
         .target(name: "NowPlayingResolver", dependencies: ["Catalog"]),
-        .testTarget(
-            name: "NowPlayingResolverTests",
-            dependencies: ["NowPlayingResolver"],
-            resources: [.copy("Resources")]
-        ),
+        .testTarget(name: "NowPlayingResolverTests", dependencies: ["NowPlayingResolver"]),
     ]
 )

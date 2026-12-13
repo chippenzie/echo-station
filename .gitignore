@@ -1,7 +1,7 @@
 # macOS
 .DS_Store
 
-# Xcode
+# Xcode / Swift
 xcuserdata/
 *.xcuserstate
 DerivedData/
@@ -9,6 +9,8 @@ build/
 *.ipa
 *.dSYM.zip
 .swiftpm/
+ios/Packages/*/.build/
+ios/Packages/*/Package.resolved
 
 # Node
 node_modules/

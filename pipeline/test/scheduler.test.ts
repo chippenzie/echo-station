@@ -250,7 +250,7 @@ describe("golden lookup fixtures", () => {
 
       writeFileSync(
         FIXTURE_PATH,
-        JSON.stringify({ schedule, cases }, null, 2) + "\n",
+        JSON.stringify({ schedule, cases }) + "\n",
         "utf-8",
       );
       console.log(`\nGenerated golden fixture: ${FIXTURE_PATH.pathname}`);
