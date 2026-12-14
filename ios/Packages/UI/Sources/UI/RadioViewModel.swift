@@ -62,12 +62,39 @@ public final class RadioViewModel {
         return stations[currentStationIndex]
     }
 
+    // MARK: Persistence
+
+    private enum DefaultsKey {
+        static let year = "echostation.selectedYear"
+        static let stationId = "echostation.stationId"
+    }
+
+    private func savePosition() {
+        UserDefaults.standard.set(selectedYear, forKey: DefaultsKey.year)
+        if let id = currentStation?.id {
+            UserDefaults.standard.set(id, forKey: DefaultsKey.stationId)
+        }
+    }
+
+    private func restorePosition() {
+        let savedYear = UserDefaults.standard.integer(forKey: DefaultsKey.year)
+        if savedYear != 0, availableYears.contains(savedYear) {
+            selectedYear = savedYear
+        } else {
+            selectedYear = availableYears.first ?? 1967
+        }
+        let savedId = UserDefaults.standard.string(forKey: DefaultsKey.stationId)
+        if let savedId, let idx = stationsForCurrentYear.firstIndex(where: { $0.id == savedId }) {
+            currentStationIndex = idx
+        }
+    }
+
     // MARK: Load
 
     public func load() async {
         do {
             catalog = try await BundledCatalogRepository().loadCatalog()
-            selectedYear = availableYears.first ?? 1967
+            restorePosition()
             await tuneInstant()
             loadState = .ready
         } catch {
@@ -80,6 +107,7 @@ public final class RadioViewModel {
     public func tune(to index: Int) async {
         guard index >= 0, index < stationsForCurrentYear.count else { return }
         currentStationIndex = index
+        savePosition()
         await tuneCrossfade()
     }
 
@@ -87,6 +115,7 @@ public final class RadioViewModel {
         let count = stationsForCurrentYear.count
         guard count > 0 else { return }
         currentStationIndex = (currentStationIndex + 1) % count
+        savePosition()
         await tuneCrossfade()
     }
 
@@ -94,12 +123,14 @@ public final class RadioViewModel {
         let count = stationsForCurrentYear.count
         guard count > 0 else { return }
         currentStationIndex = (currentStationIndex - 1 + count) % count
+        savePosition()
         await tuneCrossfade()
     }
 
     public func selectYear(_ year: Int) async {
         selectedYear = year
         currentStationIndex = 0
+        savePosition()
         await tuneCrossfade()
     }
 

@@ -1,4 +1,4 @@
-# EchoStation: Spec (DRAFT v0.17)
+# EchoStation: Spec (DRAFT v0.18)
 
 > Status: spec complete enough to start M0. Remaining unknowns are listed in §12 and get resolved by the M0 spikes.
 
@@ -68,13 +68,16 @@ Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits a
   - Haptic detent clicks as the needle passes each station.
   - On release, the scale snaps to the nearest station.
 - **Seek buttons (◀◀ / ▶▶)** on either side of the knob jump to the previous/next station on the scale for the current year, like seek on a car radio:
-  - The needle sweeps to the station with a short static burst, then the station fades in (the same audio behaviour as tuning by hand, compressed into about half a second), plus a haptic tick on arrival.
+  - **Three-phase crossfade** (decided in M2.3): Phase 1 (~0.25 s) fades the current station to silence while static noise fades in simultaneously. Phase 2 holds static while the new stream loads and seeks to the right offset (typically 1.5–4 s on archive.org). Phase 3 (~0.3 s) fades the new station in while static fades out. Static is generated locally (white noise, not streamed), so it plays instantly.
   - Seek wraps around: ▶▶ on the last station goes to the first, so the curated band is part of the loop.
+  - **Buttons are disabled when only one station exists for the selected year** (decided in M2.3).
   - **Long-press = scan mode:** steps through stations in that direction, playing about 5 seconds of each, until the listener taps again (which stays on the current station). Scan mode is shown by a pulsing "SCAN" indicator on the dial glass.
   - **Same behaviour everywhere:** next/previous on the lock screen, headphones and CarPlay step through stations in the current year, exactly like the on-screen buttons (`MPRemoteCommandCenter` next/previous track).
   - VoiceOver: "Next station" / "Previous station", announcing the station name on arrival.
 - **Behaviour while tuning:** passing over a station momentarily plays its live audio (crossfaded with static), as on a real radio. Audio for nearby stations is prefetched so this feels instant. *(Spike 2: prefetch up to 4 streams with no thermal cost; linear volume ramp on needle distance sounds better than a sqrt curve.)*
+- **ON/OFF power button** (decided in M2.3): a physical-style button labeled "ON" or "OFF" (like a vintage receiver). Pressing OFF pauses the audio but keeps the stream loaded in memory. Pressing ON again seeks back to the current clock position in the same broadcast without re-fetching the file; if the broadcast has changed in the interim it re-tunes from scratch. The dial and station info dim to 30% opacity while off.
 - **Station info** under the dial: call sign, city, year, DJ and day part, when known. Tapping it opens Now Playing.
+- **Session persistence** (decided in M2.3): the app saves the last-tuned station (by ID, not list position) and year to device storage on every tune. On next launch it restores the same station and year and seeks into the right offset, so the radio picks up close to where you left off.
 
 ### Now Playing (full screen, opened from station info or the mini-player)
 - Station artwork/logo, call sign, city, frequency.
@@ -198,6 +201,13 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 - Local persistence for the cached catalog and favorites (SwiftData).
 - Alarm clock radio via AlarmKit (iOS 26).
 - Modules: `Catalog` (repository + cache, incl. schedules), `NowPlayingResolver` (schedule lookup), `Playback`, `UI`, `CarPlay`.
+
+**Implemented in M2 (Swift package decisions):**
+- Catalog JSON and schedule JSON files are embedded directly inside Swift packages as `Bundle.module` resources (not `Bundle.main`), avoiding the need to wire files through the Xcode project. `Catalog` package owns `catalog.json`; `NowPlayingResolver` package owns the per-station-year schedule files.
+- Station sorting on the dial: AM stations ordered by ascending frequency → FM stations ordered by ascending frequency → curated channels at the end. Curated channels have no frequency and sit in their own segment at the right end of the scale.
+- Static noise for the tuning crossfade is generated on-device by `AVAudioEngine` + `AVAudioSourceNode` (white noise, amplitude ±0.12). No audio file is needed; it plays instantly at the start of a station switch.
+- `PlaybackController` exposes a `volume: Float` property and an `onPlaying` one-shot callback, used by the ViewModel to coordinate the three-phase crossfade without external state.
+- Session persistence uses `UserDefaults` keyed on station ID and year (not array index, which can shift if the catalog changes).
 
 ## 7a. Pipeline: what the source metadata looks like
 From a sample of KYA, KFRC, KGO and KCBS items on the Internet Archive (Dec 2026):
@@ -377,11 +387,15 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - Golden lookup fixtures (§10).
 
 ### M2 · Live dial on iPhone (~25–35 h)
-- Catalog loading (bundled JSON behind `CatalogRepository`), schedule lookup, live playback with seek-to-offset.
-- Radio tab: year strip, tuning scale, needle, tune knob, seek buttons, scan mode, static and fade-in, haptics, snap.
-- Hi-fi art direction (§4d): faceplate, dial glass, decade backlight.
-- Lock screen / remote commands (next/previous station).
-- Tests: lookup conformance, playback integration against a local test server, dial snapshot tests.
+- ✓ **M2.1 DONE:** Catalog loading (bundled JSON behind `CatalogRepository`), schedule lookup, live playback with seek-to-offset.
+- ✓ **M2.2 DONE:** `NowPlayingResolver`, schedule-driven seek, `BundledScheduleRepository` with `Bundle.module` resources.
+- ✓ **M2.3 DONE:** Radio tab: year strip, tuning scale, needle, tune knob, seek buttons (with three-phase static crossfade), ON/OFF power button, now-playing info, session persistence, prev/next disabled when one station.
+- ☐ Scan mode (long-press on seek buttons).
+- ☐ Tuning feel while dragging (continuous static/fade based on needle distance; currently snaps on release only).
+- ☐ Hi-fi art direction (§4d): faceplate, dial glass, decade backlight.
+- ☐ Lock screen / remote commands (next/previous station).
+- ☐ Haptics (detent click per station).
+- ☐ Tests: lookup conformance, playback integration against a local test server, dial snapshot tests.
 
 ### M3 · CarPlay → TestFlight #1 (~10–15 h)
 - Apply for the CarPlay audio entitlement early (start the request during M0, since approval can take a while).
