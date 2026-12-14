@@ -39,7 +39,7 @@ public struct RadioView: View {
             faceplateColor.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                brandingBar
+                headerView
                 glassWindow
                 infoSection
                 controlsSection
@@ -51,27 +51,96 @@ public struct RadioView: View {
         .animation(.easeInOut(duration: 0.3), value: vm.selectedYear >= 1970)
     }
 
-    // MARK: "ECHOSTATION" label bar
+    // MARK: Header (Figma "Brand and source")
 
-    private var brandingBar: some View {
-        HStack {
-            Text("ECHOSTATION")
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .foregroundStyle(colorScheme == .dark ? .white.opacity(0.3) : .black.opacity(0.25))
-                .kerning(2)
+    private var headerPrimary: Color {
+        colorScheme == .dark ? EchoTheme.needle : .black.opacity(0.75)
+    }
+    private var headerSecondary: Color {
+        colorScheme == .dark ? EchoTheme.needle.opacity(0.4) : .black.opacity(0.35)
+    }
 
-            Spacer()
+    private var headerView: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Brand block
+            VStack(alignment: .leading, spacing: 4) {
+                Text("ECHOSTATION")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(headerPrimary)
+                    .kerning(2.2)
 
-            if let station = vm.currentStation {
-                Text(station.format.uppercased())
-                    .font(.system(size: 9, weight: .medium, design: .monospaced))
-                    .foregroundStyle(accentColor.opacity(0.7))
-                    .kerning(1.5)
+                Text("RADIO TIME MACHINE")
+                    .font(.system(size: 9, weight: .regular, design: .monospaced))
+                    .foregroundStyle(headerSecondary)
+                    .kerning(0.5)
             }
+            .padding(.horizontal, 24)
+            .padding(.top, 20)
+            .padding(.bottom, 14)
+
+            // Divider
+            Rectangle()
+                .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.08))
+                .frame(height: 0.5)
+                .padding(.horizontal, 24)
+
+            // YEAR number + FM/AM badge
+            HStack(alignment: .bottom, spacing: 0) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("YEAR")
+                        .font(.system(size: 9, weight: .regular, design: .monospaced))
+                        .foregroundStyle(headerSecondary)
+                        .kerning(0.5)
+
+                    Text(String(vm.selectedYear))
+                        .font(.system(size: 36, weight: .bold, design: .monospaced))
+                        .foregroundStyle(headerPrimary)
+                        .kerning(-2)
+                        .contentTransition(.numericText())
+                        .animation(.easeInOut(duration: 0.2), value: vm.selectedYear)
+                }
+
+                Spacer()
+
+                bandBadge
+                    .padding(.bottom, 4)
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 10)
+            .padding(.bottom, 14)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 20)
-        .padding(.bottom, 10)
+    }
+
+    private var bandBadge: some View {
+        Button {
+            Task { await vm.cycleBandFilter() }
+        } label: {
+            HStack(spacing: 4) {
+                Text("FM")
+                    .foregroundStyle(vm.bandFilter == .am ? headerSecondary : (vm.bandFilter == .fm ? accentColor : headerPrimary))
+                Text("•")
+                    .foregroundStyle(headerSecondary)
+                Text("AM")
+                    .foregroundStyle(vm.bandFilter == .fm ? headerSecondary : (vm.bandFilter == .am ? accentColor : headerPrimary))
+            }
+            .font(.system(size: 9, weight: .bold, design: .monospaced))
+            .kerning(0.3)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(colorScheme == .dark ? Color(white: 0.14) : Color(white: 0.86))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 4)
+                            .strokeBorder(
+                                colorScheme == .dark ? Color(white: 0.25) : Color(white: 0.68),
+                                lineWidth: 0.5
+                            )
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+        .animation(.easeInOut(duration: 0.15), value: vm.bandFilter)
     }
 
     // MARK: Glass window (year strip + dial)

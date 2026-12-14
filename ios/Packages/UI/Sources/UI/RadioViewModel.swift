@@ -20,7 +20,12 @@ public final class RadioViewModel {
     public private(set) var playback: PlaybackController?
     public private(set) var isPowered: Bool = true
 
+    public enum BandFilter {
+        case all, fm, am
+    }
+
     public var selectedYear: Int = 1967
+    public var bandFilter: BandFilter = .all
 
     // Index into stationsForCurrentYear
     public private(set) var currentStationIndex: Int = 0
@@ -38,7 +43,13 @@ public final class RadioViewModel {
             guard let year = b.airDate.flatMap({ Int($0.prefix(4)) }) else { continue }
             for sid in b.stationIds { stationYears[sid, default: []].insert(year) }
         }
-        let matched = catalog.stations.filter { stationYears[$0.id]?.contains(selectedYear) == true }
+        let all = catalog.stations.filter { stationYears[$0.id]?.contains(selectedYear) == true }
+        let matched: [Station]
+        switch bandFilter {
+        case .all: matched = all
+        case .fm:  matched = all.filter { $0.frequency?.hasSuffix("MHz") == true }
+        case .am:  matched = all.filter { $0.frequency?.hasSuffix("kHz") == true }
+        }
         return matched.sorted { lhs, rhs in
             bandOrder(lhs) == bandOrder(rhs)
                 ? (parsedFreq(lhs) ?? 0) < (parsedFreq(rhs) ?? 0)
@@ -123,6 +134,17 @@ public final class RadioViewModel {
         let count = stationsForCurrentYear.count
         guard count > 0 else { return }
         currentStationIndex = (currentStationIndex - 1 + count) % count
+        savePosition()
+        await tuneCrossfade()
+    }
+
+    public func cycleBandFilter() async {
+        bandFilter = switch bandFilter {
+        case .all: .fm
+        case .fm:  .am
+        case .am:  .all
+        }
+        currentStationIndex = 0
         savePosition()
         await tuneCrossfade()
     }
