@@ -37,7 +37,7 @@
 		7E0B13F147E6B85D20BDC007 /* EchoStationTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = EchoStationTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7FDDA4D8D6A3E67963735AAD /* NowPlayingResolver */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NowPlayingResolver; path = Packages/NowPlayingResolver; sourceTree = SOURCE_ROOT; };
 		C9F1BDA61057D42C154FF9ED /* Playback */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Playback; path = Packages/Playback; sourceTree = SOURCE_ROOT; };
-		CAE357BC8EA317051DF724FB /* EchoStation.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = EchoStation.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CAE357BC8EA317051DF724FB /* EchoStation.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EchoStation.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FA9A8F22D34A0C8A90E80B1F /* EchoStationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoStationTests.swift; sourceTree = "<group>"; };
 		FCBA4F7CF9039B1A646CBD0E /* Catalog */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Catalog; path = Packages/Catalog; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
@@ -178,7 +178,6 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					03BF016ECDADE983E0221615 = {
-						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -322,7 +321,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = LWXMGNHSWX;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Sources/EchoStation/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -409,7 +408,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = LWXMGNHSWX;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Sources/EchoStation/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;

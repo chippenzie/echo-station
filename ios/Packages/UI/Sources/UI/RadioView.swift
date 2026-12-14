@@ -59,6 +59,15 @@ public struct RadioView: View {
 
             controls
                 .padding(.vertical, 20)
+
+            if let url = vm.playback?.broadcast.audioURL {
+                Text(url.absoluteString)
+                    .font(.system(size: 9, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 8)
+            }
         }
     }
 

@@ -26,6 +26,15 @@ public final class PlaybackController {
     public private(set) var currentOffsetSec: Int
     public let broadcast: Broadcast
 
+    /// Output volume (0–1). Set before the stream starts to begin silent.
+    public var volume: Float {
+        get { player.volume }
+        set { player.volume = newValue }
+    }
+
+    /// Called once on the main actor the first time state becomes .playing.
+    public var onPlaying: (@MainActor () -> Void)?
+
     // MARK: Private
 
     @ObservationIgnored private let player: AVPlayer
@@ -58,7 +67,6 @@ public final class PlaybackController {
     }
 
     /// Seek to a new offset within the already-loaded stream and resume playing.
-    /// Fast when the stream is already buffered near the target.
     public func seek(to offsetSec: Int) async {
         state = .loading
         currentOffsetSec = offsetSec
@@ -85,6 +93,8 @@ public final class PlaybackController {
                                            toleranceAfter: CMTime(seconds: 2, preferredTimescale: 1))
                     self.player.play()
                     self.state = .playing
+                    self.onPlaying?()
+                    self.onPlaying = nil
                 }
             case .failed:
                 let err = item.error ?? URLError(.unknown)

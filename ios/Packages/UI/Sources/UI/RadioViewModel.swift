@@ -26,6 +26,7 @@ public final class RadioViewModel {
     public private(set) var currentStationIndex: Int = 0
 
     private var catalog: CatalogDocument?
+    private let staticNoise = StaticNoisePlayer()
 
     // MARK: Computed
 
@@ -37,7 +38,6 @@ public final class RadioViewModel {
             guard let year = b.airDate.flatMap({ Int($0.prefix(4)) }) else { continue }
             for sid in b.stationIds { stationYears[sid, default: []].insert(year) }
         }
-        // AM stations first (sorted by freq), then FM, then curated
         let matched = catalog.stations.filter { stationYears[$0.id]?.contains(selectedYear) == true }
         return matched.sorted { lhs, rhs in
             bandOrder(lhs) == bandOrder(rhs)
@@ -68,7 +68,7 @@ public final class RadioViewModel {
         do {
             catalog = try await BundledCatalogRepository().loadCatalog()
             selectedYear = availableYears.first ?? 1967
-            await tuneToCurrentStation()
+            await tuneInstant()
             loadState = .ready
         } catch {
             loadState = .failed(error)
@@ -80,38 +80,34 @@ public final class RadioViewModel {
     public func tune(to index: Int) async {
         guard index >= 0, index < stationsForCurrentYear.count else { return }
         currentStationIndex = index
-        await tuneToCurrentStation()
+        await tuneCrossfade()
     }
 
     public func nextStation() async {
         let count = stationsForCurrentYear.count
         guard count > 0 else { return }
         currentStationIndex = (currentStationIndex + 1) % count
-        await tuneToCurrentStation()
+        await tuneCrossfade()
     }
 
     public func previousStation() async {
         let count = stationsForCurrentYear.count
         guard count > 0 else { return }
         currentStationIndex = (currentStationIndex - 1 + count) % count
-        await tuneToCurrentStation()
+        await tuneCrossfade()
     }
 
     public func selectYear(_ year: Int) async {
         selectedYear = year
         currentStationIndex = 0
-        await tuneToCurrentStation()
+        await tuneCrossfade()
     }
 
     // MARK: Controls
 
-    public func play() { playback?.play() }
-    public func pause() { playback?.pause() }
-
     public func togglePower() async {
         if isPowered {
             playback?.pause()
-            // Keep the player alive — don't nil it out
             isPowered = false
         } else {
             isPowered = true
@@ -121,34 +117,70 @@ public final class RadioViewModel {
                   let tz = TimeZone(identifier: station.timeZone),
                   let schedule = try? BundledScheduleRepository().loadSchedule(
                       stationId: station.id, year: selectedYear) else {
-                await tuneToCurrentStation()
+                await tuneInstant()
                 return
             }
             let resolver = NowPlayingResolver(schedule: schedule, catalog: catalog)
             guard let result = resolver.nowPlaying(at: Date(), timeZone: tz),
                   result.broadcast?.id == playback.broadcast.id else {
-                // Broadcast changed while off — full retune
-                await tuneToCurrentStation()
+                await tuneInstant()
                 return
             }
-            // Same broadcast — seek to current live offset in the existing stream
             nowPlaying = result
             await playback.seek(to: result.offsetSec)
         }
     }
 
-    // MARK: Private
+    // MARK: Tuning — instant (initial load, no crossfade)
 
-    private func tuneToCurrentStation() async {
-        guard let catalog, let station = currentStation else {
-            playback = nil
-            nowPlaying = nil
+    private func tuneInstant() async {
+        playback?.pause()
+        playback = nil
+        nowPlaying = nil
+
+        guard let catalog, let station = currentStation,
+              let tz = TimeZone(identifier: station.timeZone),
+              let schedule = try? BundledScheduleRepository().loadSchedule(
+                  stationId: station.id, year: selectedYear) else { return }
+
+        let resolver = NowPlayingResolver(schedule: schedule, catalog: catalog)
+        guard let result = resolver.nowPlaying(at: Date(), timeZone: tz) else { return }
+        nowPlaying = result
+
+        guard let broadcast = result.broadcast else { return }
+        playback = PlaybackController(broadcast: broadcast, offsetSec: result.offsetSec)
+    }
+
+    // MARK: Tuning — crossfade (seek buttons, dial, year change)
+
+    private func tuneCrossfade() async {
+        guard isPowered else {
+            // Off: just update state silently, no audio change
+            await tuneInstant()
             return
         }
 
-        let scheduleRepo = BundledScheduleRepository()
-        guard let schedule = try? scheduleRepo.loadSchedule(stationId: station.id, year: selectedYear),
-              let tz = TimeZone(identifier: station.timeZone) else {
+        let oldPlayback = playback
+        let oldVolume = oldPlayback?.volume ?? 1
+
+        // Phase 1 (~0.25s): old audio fades out, static fades in concurrently
+        async let fadeOld: Void = linearFade(from: oldVolume, to: 0, over: 0.25) { v in
+            oldPlayback?.volume = v
+        }
+        async let fadeStatic: Void = linearFade(from: 0, to: 1, over: 0.2) { [weak self] v in
+            self?.staticNoise.volume = v
+        }
+        _ = await (fadeOld, fadeStatic)
+        oldPlayback?.pause()  // stop its archive.org stream before opening a new one
+
+        // Resolve the new station
+        guard let catalog, let station = currentStation,
+              let tz = TimeZone(identifier: station.timeZone),
+              let schedule = try? BundledScheduleRepository().loadSchedule(
+                  stationId: station.id, year: selectedYear) else {
+            await linearFade(from: 1, to: 0, over: 0.3) { [weak self] v in
+                self?.staticNoise.volume = v
+            }
             playback = nil
             nowPlaying = nil
             return
@@ -156,37 +188,93 @@ public final class RadioViewModel {
 
         let resolver = NowPlayingResolver(schedule: schedule, catalog: catalog)
         guard let result = resolver.nowPlaying(at: Date(), timeZone: tz) else {
+            await linearFade(from: 1, to: 0, over: 0.3) { [weak self] v in self?.staticNoise.volume = v }
             playback = nil
             nowPlaying = nil
             return
         }
+
         nowPlaying = result
 
         guard let broadcast = result.broadcast else {
+            // Static / break_spot entry — no audio, just kill the static
+            await linearFade(from: 1, to: 0, over: 0.3) { [weak self] v in self?.staticNoise.volume = v }
             playback = nil
             return
         }
-        playback = PlaybackController(broadcast: broadcast, offsetSec: result.offsetSec)
+
+        // Start new controller silently — it loads, seeks, and auto-plays at volume 0
+        let newPlayback = PlaybackController(broadcast: broadcast, offsetSec: result.offsetSec)
+        newPlayback.volume = 0
+        playback = newPlayback
+
+        // Phase 2: static plays while the stream loads and seeks (1.5–4 s typically)
+        await waitForPlaying(newPlayback, timeout: 10)
+
+        // Phase 3 (~0.3s): new audio fades in, static fades out concurrently
+        async let fadeIn: Void = linearFade(from: 0, to: 1, over: 0.3) { [weak newPlayback] v in
+            newPlayback?.volume = v
+        }
+        async let fadeOutStatic: Void = linearFade(from: 1, to: 0, over: 0.3) { [weak self] v in
+            self?.staticNoise.volume = v
+        }
+        _ = await (fadeIn, fadeOutStatic)
+    }
+
+    // MARK: Helpers
+
+    /// Waits until controller.state == .playing or timeout elapses.
+    private func waitForPlaying(_ controller: PlaybackController, timeout: Double) async {
+        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+            let box = ResumeOnce(cont)
+            controller.onPlaying = { box.resume() }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(timeout))
+                box.resume()
+            }
+        }
+    }
+
+    private func linearFade(from start: Float, to end: Float, over duration: Double,
+                             step: @MainActor (Float) -> Void) async {
+        let n = 15
+        let dt = UInt64(duration / Double(n) * 1_000_000_000)
+        for i in 1...n {
+            step(start + (end - start) * Float(i) / Float(n))
+            if i < n { try? await Task.sleep(nanoseconds: dt) }
+        }
     }
 
     // MARK: Sorting helpers
 
     private func bandOrder(_ station: Station) -> Int {
         switch station.kind {
-        case .historical:
-            if let f = station.frequency {
-                return f.hasSuffix("AM") ? 0 : 1
-            }
-            return 2
-        case .curated:
-            return 3
+        case .historical: return station.frequency?.hasSuffix("AM") == true ? 0 : 1
+        case .curated:    return 2
         }
     }
 
     private func parsedFreq(_ station: Station) -> Double? {
         guard let f = station.frequency else { return nil }
-        let numeric = f.replacingOccurrences(of: " AM", with: "")
-                       .replacingOccurrences(of: " FM", with: "")
-        return Double(numeric)
+        return Double(f.replacingOccurrences(of: " AM", with: "").replacingOccurrences(of: " FM", with: ""))
+    }
+}
+
+// MARK: - ResumeOnce
+
+/// Thread-safe one-shot continuation wrapper for waitForPlaying.
+private final class ResumeOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cont: CheckedContinuation<Void, Never>?
+
+    init(_ cont: CheckedContinuation<Void, Never>) {
+        self.cont = cont
+    }
+
+    func resume() {
+        lock.withLock {
+            cont?.resume()
+            cont = nil
+        }
     }
 }
