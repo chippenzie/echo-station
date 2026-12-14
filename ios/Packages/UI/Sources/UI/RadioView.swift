@@ -35,18 +35,16 @@ public struct RadioView: View {
     // MARK: Dial screen
 
     private var dialScreen: some View {
-        ZStack {
-            faceplateColor.ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                headerView
-                glassWindow
-                infoSection
-                controlsSection
-                debugSection
-                Spacer(minLength: 0)
-            }
+        VStack(spacing: 0) {
+            headerView
+            glassWindow
+            infoSection
+            controlsSection
+            debugSection
+            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(faceplateColor.ignoresSafeArea())
         // Animate the entire screen when crossing the decade boundary
         .animation(.easeInOut(duration: 0.3), value: vm.selectedYear >= 1970)
     }
