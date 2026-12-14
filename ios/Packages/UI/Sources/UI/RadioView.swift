@@ -82,7 +82,7 @@ public struct RadioView: View {
                     .font(.title2)
             }
             .accessibilityLabel("Previous station")
-            .disabled(!vm.isPowered)
+            .disabled(!vm.isPowered || vm.stationsForCurrentYear.count <= 1)
 
             PowerButton(isPowered: vm.isPowered) {
                 Task { await vm.togglePower() }
@@ -95,7 +95,7 @@ public struct RadioView: View {
                     .font(.title2)
             }
             .accessibilityLabel("Next station")
-            .disabled(!vm.isPowered)
+            .disabled(!vm.isPowered || vm.stationsForCurrentYear.count <= 1)
         }
         .foregroundStyle(.primary)
     }
