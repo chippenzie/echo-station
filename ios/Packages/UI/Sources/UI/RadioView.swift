@@ -37,6 +37,7 @@ public struct RadioView: View {
     private var dialScreen: some View {
         VStack(spacing: 0) {
             headerView
+            yearStrip
             glassWindow
             infoSection
             controlsSection
@@ -141,32 +142,39 @@ public struct RadioView: View {
         .animation(.easeInOut(duration: 0.15), value: vm.bandFilter)
     }
 
-    // MARK: Glass window (year strip + dial)
+    // MARK: Year strip
+
+    private var yearStrip: some View {
+        YearStripView(
+            years: vm.availableYears,
+            selectedYear: $vm.selectedYear,
+            accentColor: accentColor
+        ) { year in
+            await vm.selectYear(year)
+        }
+        .background(EchoTheme.dialGlass)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(accentColor.opacity(0.25), lineWidth: 0.5)
+        )
+        .shadow(color: accentColor.opacity(0.15), radius: 8)
+        .shadow(color: .black.opacity(0.4), radius: 6, y: 3)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 12)
+    }
+
+    // MARK: Glass window (station dial only)
 
     private var glassWindow: some View {
-        VStack(spacing: 0) {
-            YearStripView(
-                years: vm.availableYears,
-                selectedYear: $vm.selectedYear,
-                accentColor: accentColor
-            ) { year in
-                await vm.selectYear(year)
-            }
-
-            // Thin backlit divider between year strip and dial
-            Rectangle()
-                .fill(accentColor.opacity(0.15))
-                .frame(height: 0.5)
-
-            DialView(
-                stations: vm.stationsForCurrentYear,
-                selectedIndex: vm.currentStationIndex,
-                accentColor: accentColor
-            ) { index in
-                await vm.tune(to: index)
-            }
-            .opacity(vm.isPowered ? 1 : 0.35)
+        DialView(
+            stations: vm.stationsForCurrentYear,
+            selectedIndex: vm.currentStationIndex,
+            accentColor: accentColor
+        ) { index in
+            await vm.tune(to: index)
         }
+        .opacity(vm.isPowered ? 1 : 0.35)
         .background(EchoTheme.dialGlass)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(

@@ -25,7 +25,7 @@ public final class RadioViewModel {
     }
 
     public var selectedYear: Int = 1967
-    public var bandFilter: BandFilter = .all
+    public var bandFilter: BandFilter = .fm
 
     // Index into stationsForCurrentYear
     public private(set) var currentStationIndex: Int = 0
@@ -94,7 +94,20 @@ public final class RadioViewModel {
         } else {
             selectedYear = availableYears.first ?? 1967
         }
+
         let savedId = UserDefaults.standard.string(forKey: DefaultsKey.stationId)
+
+        // Set band based on the saved station's frequency, defaulting to FM
+        if let savedId, let station = catalog?.stations.first(where: { $0.id == savedId }) {
+            if station.frequency?.hasSuffix("kHz") == true {
+                bandFilter = .am
+            } else {
+                bandFilter = .fm
+            }
+        } else {
+            bandFilter = .fm
+        }
+
         if let savedId, let idx = stationsForCurrentYear.firstIndex(where: { $0.id == savedId }) {
             currentStationIndex = idx
         }
