@@ -17,6 +17,8 @@ public struct StationPreset: Equatable {
 @Observable
 public final class RadioViewModel {
 
+    public static let shared = RadioViewModel()
+
     public enum LoadState {
         case loading
         case ready
@@ -93,6 +95,27 @@ public final class RadioViewModel {
         let stations = stationsForCurrentYear
         guard currentStationIndex < stations.count else { return nil }
         return stations[currentStationIndex]
+    }
+
+    public func station(for id: String) -> Station? {
+        catalog?.stations.first { $0.id == id }
+    }
+
+    public func stations(for year: Int) -> [Station] {
+        guard let catalog else { return [] }
+        let programTypes: Set<BroadcastType> = [.aircheck, .news, .specialEvent]
+        var stationYears: [String: Set<Int>] = [:]
+        for b in catalog.broadcasts where programTypes.contains(b.type) {
+            guard let y = b.airDate.flatMap({ Int($0.prefix(4)) }) else { continue }
+            for sid in b.stationIds { stationYears[sid, default: []].insert(y) }
+        }
+        return catalog.stations
+            .filter { stationYears[$0.id]?.contains(year) == true }
+            .sorted { lhs, rhs in
+                bandOrder(lhs) == bandOrder(rhs)
+                    ? (parsedFreq(lhs) ?? 0) < (parsedFreq(rhs) ?? 0)
+                    : bandOrder(lhs) < bandOrder(rhs)
+            }
     }
 
     // MARK: Persistence

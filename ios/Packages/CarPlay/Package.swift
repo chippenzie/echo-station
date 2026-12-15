@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "CarPlay",
+    name: "EchoCarPlay",
     platforms: [.iOS(.v26)],
     products: [
-        .library(name: "CarPlay", targets: ["CarPlay"]),
+        .library(name: "EchoCarPlay", targets: ["EchoCarPlay"]),
     ],
     dependencies: [
         .package(path: "../Catalog"),
@@ -14,7 +14,7 @@ let package = Package(
     targets: [
         // Note: CarPlay audio entitlement (com.apple.developer.carplay-audio) needs
         // Apple approval before the CarPlay UI can be built. Apply during M0.
-        .target(name: "CarPlay", dependencies: ["Catalog", "Playback"]),
-        .testTarget(name: "CarPlayTests", dependencies: ["CarPlay"]),
+        .target(name: "EchoCarPlay", dependencies: ["Catalog", "Playback"], path: "Sources/CarPlay"),
+        .testTarget(name: "EchoCarPlayTests", dependencies: ["EchoCarPlay"], path: "Tests/CarPlayTests"),
     ]
 )

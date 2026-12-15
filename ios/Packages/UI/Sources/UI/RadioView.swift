@@ -4,7 +4,7 @@ import Catalog
 // MARK: - RadioView
 
 public struct RadioView: View {
-    @State private var vm = RadioViewModel()
+    @State private var vm = RadioViewModel.shared
 
     public init() {}
 

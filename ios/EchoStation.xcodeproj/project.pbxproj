@@ -7,8 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		151356A3651C43CDABD41775 /* CarPlay in Frameworks */ = {isa = PBXBuildFile; productRef = 3A3D93E5FBEF2E9C453D45C6 /* CarPlay */; };
+		151356A3651C43CDABD41775 /* EchoCarPlay in Frameworks */ = {isa = PBXBuildFile; productRef = 3A3D93E5FBEF2E9C453D45C6 /* EchoCarPlay */; };
+		14C03EFA686E306EBC38614B /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F060221BFC181C90EA9FC3D /* CarPlaySceneDelegate.swift */; };
+		B8568D5E0323BE95FDAA7B37 /* CarPlay.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1737002C54DE79C157292EEB /* CarPlay.framework */; };
 		27BD2B89DFE87A4E7137E0BE /* EchoStationApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5643B8BAA834200887D624EF /* EchoStationApp.swift */; };
+		C6D5FBAF8D232281AE5AB323 /* CarPlayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3E868BEBB3AFCC8293F2F26 /* CarPlayController.swift */; };
 		85E2E68A5C7155DCA239109C /* EchoStationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9A8F22D34A0C8A90E80B1F /* EchoStationTests.swift */; };
 		AB104604D490C6D09D367C06 /* Catalog in Frameworks */ = {isa = PBXBuildFile; productRef = 465A179030B54FE10B44665C /* Catalog */; };
 		AE596A101A82D13F049BD4DB /* UI in Frameworks */ = {isa = PBXBuildFile; productRef = 73526FB6906B4854BBE567CC /* UI */; };
@@ -31,7 +34,10 @@
 		0B5BAF99001A948A633BDDF6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		0C5F9D0403658E3BF882EB07 /* EchoStation.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = EchoStation.entitlements; sourceTree = "<group>"; };
 		11E96C768463A591D0BADCCC /* UI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = UI; path = Packages/UI; sourceTree = SOURCE_ROOT; };
+		1737002C54DE79C157292EEB /* CarPlay.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CarPlay.framework; path = System/Library/Frameworks/CarPlay.framework; sourceTree = SDKROOT; };
 		3B5DB08AF5B973753420E907 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		5F060221BFC181C90EA9FC3D /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
+		E3E868BEBB3AFCC8293F2F26 /* CarPlayController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayController.swift; sourceTree = "<group>"; };
 		544929E6BBA3BEB2DFDCEC15 /* CarPlay */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CarPlay; path = Packages/CarPlay; sourceTree = SOURCE_ROOT; };
 		5643B8BAA834200887D624EF /* EchoStationApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoStationApp.swift; sourceTree = "<group>"; };
 		7E0B13F147E6B85D20BDC007 /* EchoStationTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = EchoStationTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -51,7 +57,8 @@
 				E48B9611AF93A38869A4F3D2 /* NowPlayingResolver in Frameworks */,
 				FB40EDC0C09B17A299D30D03 /* Playback in Frameworks */,
 				AE596A101A82D13F049BD4DB /* UI in Frameworks */,
-				151356A3651C43CDABD41775 /* CarPlay in Frameworks */,
+				151356A3651C43CDABD41775 /* EchoCarPlay in Frameworks */,
+				B8568D5E0323BE95FDAA7B37 /* CarPlay.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -92,6 +99,8 @@
 			isa = PBXGroup;
 			children = (
 				3B5DB08AF5B973753420E907 /* ContentView.swift */,
+				5F060221BFC181C90EA9FC3D /* CarPlaySceneDelegate.swift */,
+				E3E868BEBB3AFCC8293F2F26 /* CarPlayController.swift */,
 				0C5F9D0403658E3BF882EB07 /* EchoStation.entitlements */,
 				5643B8BAA834200887D624EF /* EchoStationApp.swift */,
 				0B5BAF99001A948A633BDDF6 /* Info.plist */,
@@ -144,7 +153,7 @@
 				5FE427E50B1E7307C2EB8D53 /* NowPlayingResolver */,
 				9BF304C2F2E12680AFCF6413 /* Playback */,
 				73526FB6906B4854BBE567CC /* UI */,
-				3A3D93E5FBEF2E9C453D45C6 /* CarPlay */,
+				3A3D93E5FBEF2E9C453D45C6 /* EchoCarPlay */,
 			);
 			productName = EchoStation;
 			productReference = CAE357BC8EA317051DF724FB /* EchoStation.app */;
@@ -215,6 +224,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				B37C2919C1EFA8621F115ADF /* ContentView.swift in Sources */,
+				14C03EFA686E306EBC38614B /* CarPlaySceneDelegate.swift in Sources */,
+				C6D5FBAF8D232281AE5AB323 /* CarPlayController.swift in Sources */,
 				27BD2B89DFE87A4E7137E0BE /* EchoStationApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -499,9 +510,9 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		3A3D93E5FBEF2E9C453D45C6 /* CarPlay */ = {
+		3A3D93E5FBEF2E9C453D45C6 /* EchoCarPlay */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = CarPlay;
+			productName = EchoCarPlay;
 		};
 		465A179030B54FE10B44665C /* Catalog */ = {
 			isa = XCSwiftPackageProductDependency;
