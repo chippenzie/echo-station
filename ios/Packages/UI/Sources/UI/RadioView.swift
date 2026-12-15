@@ -35,17 +35,19 @@ public struct RadioView: View {
     // MARK: Dial screen
 
     private var dialScreen: some View {
-        VStack(spacing: 0) {
-            headerView
-            yearStrip
-            glassWindow
-            infoSection
-            controlsSection
-            debugSection
-            Spacer(minLength: 0)
+        ZStack(alignment: .top) {
+            faceplateColor.ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                headerView
+                yearStrip
+                infoSection
+                glassWindow
+                controlsSection
+                debugSection
+                Spacer(minLength: 0)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(faceplateColor.ignoresSafeArea())
         // Animate the entire screen when crossing the decade boundary
         .animation(.easeInOut(duration: 0.3), value: vm.selectedYear >= 1970)
     }
@@ -62,7 +64,7 @@ public struct RadioView: View {
     private var headerView: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Brand block
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text("ECHOSTATION")
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(headerPrimary)
@@ -74,8 +76,8 @@ public struct RadioView: View {
                     .kerning(0.5)
             }
             .padding(.horizontal, 24)
-            .padding(.top, 20)
-            .padding(.bottom, 14)
+            .padding(.top, 6)
+            .padding(.bottom, 8)
 
             // Divider
             Rectangle()
@@ -85,16 +87,16 @@ public struct RadioView: View {
 
             // YEAR number + FM/AM badge
             HStack(alignment: .bottom, spacing: 0) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 1) {
                     Text("YEAR")
                         .font(.system(size: 9, weight: .regular, design: .monospaced))
                         .foregroundStyle(headerSecondary)
                         .kerning(0.5)
 
                     Text(String(vm.selectedYear))
-                        .font(.system(size: 36, weight: .bold, design: .monospaced))
+                        .font(.system(size: 28, weight: .bold, design: .monospaced))
                         .foregroundStyle(headerPrimary)
-                        .kerning(-2)
+                        .kerning(-1)
                         .contentTransition(.numericText())
                         .animation(.easeInOut(duration: 0.2), value: vm.selectedYear)
                 }
@@ -102,11 +104,11 @@ public struct RadioView: View {
                 Spacer()
 
                 bandBadge
-                    .padding(.bottom, 4)
+                    .padding(.bottom, 2)
             }
             .padding(.horizontal, 24)
-            .padding(.top, 10)
-            .padding(.bottom, 14)
+            .padding(.top, 6)
+            .padding(.bottom, 10)
         }
     }
 
@@ -187,15 +189,18 @@ public struct RadioView: View {
         .padding(.horizontal, 20)
     }
 
-    // MARK: Station info
+    // MARK: LCD display
 
     private var infoSection: some View {
-        NowPlayingInfoView(
+        LCDDisplayView(
+            bandFilter: vm.bandFilter,
             station: vm.currentStation,
-            result: vm.nowPlaying,
+            isPowered: vm.isPowered,
+            nowPlaying: vm.nowPlaying,
             playback: vm.playback
         )
-        .padding(.top, 16)
+        .padding(.top, 0)
+        .padding(.bottom, 12)
     }
 
     // MARK: Controls row
