@@ -1,4 +1,5 @@
 import Foundation
+import MediaPlayer
 import Catalog
 import NowPlayingResolver
 import Playback
@@ -99,12 +100,34 @@ public final class RadioViewModel {
     private enum DefaultsKey {
         static let year = "echostation.selectedYear"
         static let stationId = "echostation.stationId"
+        static func preset(_ i: Int) -> String { "echostation.preset.\(i)" }
     }
 
     private func savePosition() {
         UserDefaults.standard.set(selectedYear, forKey: DefaultsKey.year)
         if let id = currentStation?.id {
             UserDefaults.standard.set(id, forKey: DefaultsKey.stationId)
+        }
+    }
+
+    private func savePresets() {
+        for (i, preset) in presets.enumerated() {
+            if let p = preset {
+                UserDefaults.standard.set("\(p.stationId):\(p.year)", forKey: DefaultsKey.preset(i))
+            } else {
+                UserDefaults.standard.removeObject(forKey: DefaultsKey.preset(i))
+            }
+        }
+    }
+
+    private func restorePresets() {
+        for i in 0..<6 {
+            guard let raw = UserDefaults.standard.string(forKey: DefaultsKey.preset(i)),
+                  !raw.isEmpty else { continue }
+            let parts = raw.split(separator: ":", maxSplits: 1)
+            guard parts.count == 2,
+                  let year = Int(parts[1]) else { continue }
+            presets[i] = StationPreset(stationId: String(parts[0]), year: year)
         }
     }
 
@@ -134,12 +157,79 @@ public final class RadioViewModel {
         }
     }
 
+    // MARK: Lock screen / remote commands
+
+    private func setupRemoteCommands() {
+        let rc = MPRemoteCommandCenter.shared()
+
+        rc.playCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            if !self.isPowered { Task { await self.togglePower() } }
+            return .success
+        }
+        rc.pauseCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            if self.isPowered { Task { await self.togglePower() } }
+            return .success
+        }
+        rc.togglePlayPauseCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            Task { await self.togglePower() }
+            return .success
+        }
+        rc.nextTrackCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            Task { await self.nextStation() }
+            return .success
+        }
+        rc.previousTrackCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            Task { await self.previousStation() }
+            return .success
+        }
+
+        // Disable commands that don't apply to live radio
+        rc.seekForwardCommand.isEnabled = false
+        rc.seekBackwardCommand.isEnabled = false
+        rc.skipForwardCommand.isEnabled = false
+        rc.skipBackwardCommand.isEnabled = false
+        rc.changePlaybackPositionCommand.isEnabled = false
+    }
+
+    func updateNowPlaying() {
+        guard isPowered, let station = currentStation else {
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+            MPNowPlayingInfoCenter.default().playbackState = .stopped
+            return
+        }
+
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: nowPlaying?.broadcast?.title ?? station.name,
+            MPMediaItemPropertyArtist: [station.callSign, station.city]
+                .compactMap { $0 }.joined(separator: " · "),
+            MPMediaItemPropertyAlbumTitle: "EchoStation · \(selectedYear)",
+            MPNowPlayingInfoPropertyIsLiveStream: true,
+            MPNowPlayingInfoPropertyPlaybackRate: 1.0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
+        ]
+
+        // Show frequency as the "composer" field — visible on some lock screen layouts
+        if let freq = station.frequency {
+            info[MPMediaItemPropertyComposer] = freq
+        }
+
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        MPNowPlayingInfoCenter.default().playbackState = .playing
+    }
+
     // MARK: Load
 
     public func load() async {
         do {
             catalog = try await BundledCatalogRepository().loadCatalog()
             restorePosition()
+            restorePresets()
+            setupRemoteCommands()
             await tuneInstant()
             loadState = .ready
         } catch {
@@ -177,13 +267,13 @@ public final class RadioViewModel {
         if isPowered {
             guard let station = currentStation else { return false }
             presets[index] = StationPreset(stationId: station.id, year: selectedYear)
-            return true
         } else {
             // Radio off: long-press erases a saved preset (blink confirms).
             guard presets[index] != nil else { return false }
             presets[index] = nil
-            return true
         }
+        savePresets()
+        return true
     }
 
     public func tuneToPreset(at index: Int) async {
@@ -330,6 +420,7 @@ public final class RadioViewModel {
             nowPlaying = result
             await playback.seek(to: result.offsetSec)
         }
+        updateNowPlaying()
     }
 
     // MARK: Tuning — instant (initial load, no crossfade)
@@ -352,6 +443,7 @@ public final class RadioViewModel {
         let ctrl = PlaybackController(broadcast: broadcast, offsetSec: result.offsetSec)
         ctrl.volume = volume
         playback = ctrl
+        updateNowPlaying()
     }
 
     // MARK: Tuning — crossfade (seek buttons, dial, year change)
@@ -434,6 +526,7 @@ public final class RadioViewModel {
             self?.staticNoise.volume = v
         }
         _ = await (fadeIn, fadeOutStatic)
+        updateNowPlaying()
     }
 
     // MARK: Helpers

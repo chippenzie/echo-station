@@ -415,10 +415,10 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - ✓ **Main controls bar (Figma 2003:7):** VOLUME knob (interactive drag, 0–1 range, persists); PLAY button (on/off visual state, always tappable); prev/next; RANDOM (cross-year, auto-switches year and band); SCAN (dedicated toggle button, fills with accent color when active).
 - ✓ **Scan mode:** AM → FM within each year, year-by-year; 10 s dwell (user-configurable); cancellable via SCAN button.
 - ✓ **Preset buttons (Figma 2003:8):** 6 slots; hold 2 s to save (blinks 3×); tap to recall; hold 2 s when radio off to erase; per-preset year accent color; radio-off tap = no-op.
-- ☐ Preset persistence (currently resets on launch).
+- ✓ **Preset persistence:** saved to `UserDefaults` as `stationId:year`; restored on launch.
 - ✓ **Typography (§4d):** DIN Alternate Bold for faceplate labels and section headers; SF Monospaced for LCD and dial numerals.
 - ✓ **Dimensional rendering (§4d):** year number glows in decade accent color; red needle has bloom shadow; glass panels have specular highlight along top edge.
-- ☐ Lock screen / remote commands (next/previous station).
+- ✓ **Lock screen / remote commands:** `MPNowPlayingInfoCenter` populated on every tune (title, artist, album, live stream flag); `MPRemoteCommandCenter` wired for play/pause/toggle/next/previous; seek/skip commands disabled.
 - ☐ Haptics (detent click per station).
 - ☐ Tests: lookup conformance, playback integration against a local test server, dial snapshot tests.
 
