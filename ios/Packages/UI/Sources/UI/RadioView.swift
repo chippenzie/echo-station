@@ -43,6 +43,7 @@ public struct RadioView: View {
                 infoSection
                 glassWindow
                 mainControls
+                presetButtons
                 debugSection
                 Spacer(minLength: 0)
             }
@@ -191,6 +192,17 @@ public struct RadioView: View {
         )
         .padding(.top, 0)
         .padding(.bottom, 12)
+    }
+
+    // MARK: Preset buttons (Figma 2003:8)
+
+    private var presetButtons: some View {
+        PresetButtonsView(
+            presets: vm.presets,
+            accentColor: accentColor,
+            onSave: { vm.savePreset(at: $0) },  // returns Bool — true = blink
+            onTune: { index in Task { await vm.tuneToPreset(at: index) } }
+        )
     }
 
     // MARK: Main controls (Figma 2003:7)

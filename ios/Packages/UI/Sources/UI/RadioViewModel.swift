@@ -3,6 +3,13 @@ import Catalog
 import NowPlayingResolver
 import Playback
 
+// MARK: - StationPreset
+
+public struct StationPreset: Equatable {
+    public let stationId: String
+    public let year: Int
+}
+
 // MARK: - RadioViewModel
 
 @MainActor
@@ -33,6 +40,9 @@ public final class RadioViewModel {
 
     // Index into stationsForCurrentYear
     public private(set) var currentStationIndex: Int = 0
+
+    // 6 preset slots; nil = empty. Reset on app load (persistence comes later).
+    public private(set) var presets: [StationPreset?] = Array(repeating: nil, count: 6)
 
     public private(set) var isScanning = false
     /// How long (seconds) scan dwells on each station. Configurable later via Settings.
@@ -158,6 +168,33 @@ public final class RadioViewModel {
         let count = stationsForCurrentYear.count
         guard count > 0 else { return }
         currentStationIndex = (currentStationIndex - 1 + count) % count
+        savePosition()
+        await tuneCrossfade()
+    }
+
+    @discardableResult
+    public func savePreset(at index: Int) -> Bool {
+        if isPowered {
+            guard let station = currentStation else { return false }
+            presets[index] = StationPreset(stationId: station.id, year: selectedYear)
+            return true
+        } else {
+            // Radio off: long-press erases a saved preset (blink confirms).
+            guard presets[index] != nil else { return false }
+            presets[index] = nil
+            return true
+        }
+    }
+
+    public func tuneToPreset(at index: Int) async {
+        guard isPowered,
+              let preset = presets[index],
+              let catalog,
+              let station = catalog.stations.first(where: { $0.id == preset.stationId }),
+              station.id != currentStation?.id else { return }
+        selectedYear = preset.year
+        bandFilter = station.frequency?.hasSuffix("kHz") == true ? .am : .fm
+        currentStationIndex = stationsForCurrentYear.firstIndex(where: { $0.id == preset.stationId }) ?? 0
         savePosition()
         await tuneCrossfade()
     }
