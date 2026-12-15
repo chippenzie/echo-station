@@ -34,8 +34,13 @@ public final class RadioViewModel {
     // Index into stationsForCurrentYear
     public private(set) var currentStationIndex: Int = 0
 
+    public private(set) var isScanning = false
+    /// How long (seconds) scan dwells on each station. Configurable later via Settings.
+    public var scanDurationSeconds: Double = 10
+
     private var catalog: CatalogDocument?
     private let staticNoise = StaticNoisePlayer()
+    @ObservationIgnored private var scanTask: Task<Void, Never>?
     // Incremented on every tune; lets concurrent tuneCrossfade calls detect they've been superseded.
     private var tuneGeneration = 0
 
@@ -186,6 +191,64 @@ public final class RadioViewModel {
         currentStationIndex = stationsForCurrentYear.firstIndex(where: { $0.id == pick.stationId }) ?? 0
         savePosition()
         await tuneCrossfade()
+    }
+
+    // MARK: Scan
+
+    public func toggleScan() async {
+        if isScanning {
+            scanTask?.cancel()
+            scanTask = nil
+            isScanning = false
+            return
+        }
+        if !isPowered { isPowered = true }
+        isScanning = true
+        scanTask = Task { [weak self] in
+            await self?.runScan()
+            await MainActor.run { self?.isScanning = false }
+        }
+    }
+
+    private func runScan() async {
+        guard let catalog else { return }
+
+        let programTypes: Set<BroadcastType> = [.aircheck, .news, .specialEvent]
+        var stationYears: [String: Set<Int>] = [:]
+        for b in catalog.broadcasts where programTypes.contains(b.type) {
+            guard let year = b.airDate.flatMap({ Int($0.prefix(4)) }) else { continue }
+            for sid in b.stationIds { stationYears[sid, default: []].insert(year) }
+        }
+
+        for year in availableYears {
+            guard !Task.isCancelled else { return }
+
+            // AM ascending, then FM ascending within each year.
+            let all = catalog.stations.filter { stationYears[$0.id]?.contains(year) == true }
+            let am  = all.filter { $0.frequency?.hasSuffix("kHz") == true }.sorted { numericFreq($0) < numericFreq($1) }
+            let fm  = all.filter { $0.frequency?.hasSuffix("MHz") == true }.sorted { numericFreq($0) < numericFreq($1) }
+            let ordered = am + fm
+            guard !ordered.isEmpty else { continue }
+
+            for station in ordered {
+                guard !Task.isCancelled else { return }
+
+                selectedYear = year
+                bandFilter = station.frequency?.hasSuffix("kHz") == true ? .am : .fm
+                currentStationIndex = stationsForCurrentYear.firstIndex(where: { $0.id == station.id }) ?? 0
+                savePosition()
+                await tuneCrossfade()
+
+                try? await Task.sleep(for: .seconds(scanDurationSeconds))
+            }
+        }
+    }
+
+    /// Parses the numeric portion of a frequency string like "106.9 MHz" or "1260 kHz".
+    private func numericFreq(_ station: Station) -> Double {
+        guard let f = station.frequency,
+              let first = f.components(separatedBy: " ").first else { return 0 }
+        return Double(first) ?? 0
     }
 
     public func cycleBandFilter() async {

@@ -14,6 +14,8 @@ struct MainControlsView: View {
     var onNext: () -> Void
     var onVolumeChange: (Float) -> Void
     var onRandom: () -> Void
+    var onScan: () -> Void
+    let isScanning: Bool
 
     // Figma button palette
     private let cDimBg  = Color(red: 48/255,  green: 52/255,  blue: 49/255)   // #303431
@@ -106,10 +108,29 @@ struct MainControlsView: View {
             // RANDOM + SCAN utility buttons
             HStack(spacing: 11) {
                 randomButton
-                utilityButton("SCAN", w: 83)
+                scanButton
             }
             .padding(.top, 10)
         }
+    }
+
+    private var scanButton: some View {
+        Button(action: onScan) {
+            Text("SCAN")
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundStyle(isScanning ? Color.black : EchoTheme.textPrimary)
+                .frame(width: 83, height: 27)
+                .background(
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(isScanning ? accentColor : EchoTheme.badgeBg)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 3)
+                                .strokeBorder(isScanning ? accentColor : EchoTheme.divider, lineWidth: 1)
+                        )
+                )
+        }
+        .buttonStyle(.plain)
+        .animation(.easeInOut(duration: 0.15), value: isScanning)
     }
 
     private var randomButton: some View {

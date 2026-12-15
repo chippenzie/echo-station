@@ -206,7 +206,9 @@ public struct RadioView: View {
             onPlay: { Task { await vm.togglePower() } },
             onNext: { Task { await vm.previousStation() } },
             onVolumeChange: { vm.volume = $0 },
-            onRandom: { Task { await vm.randomStation() } }
+            onRandom: { Task { await vm.randomStation() } },
+            onScan: { Task { await vm.toggleScan() } },
+            isScanning: vm.isScanning
         )
     }
 
