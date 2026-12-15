@@ -27,6 +27,29 @@ private let probes: [Probe] = [
           broadcastId: "kya-1967-12-09-p1", startSec: 603921, offsetSec: 878),
 ]
 
+// MARK: - Synthetic helpers
+
+private let utc = TimeZone(secondsFromGMT: 0)!
+
+/// Monday 2026-11-23 00:00:00 UTC (ISO week 48; (48-1) % n gives the rotation index).
+private func monday(_ addSeconds: Int = 0) -> Date {
+    // 1970-01-01 epoch + 56 years (14 leap) = 1 767 225 600; +326 days to Nov 23 = 1 795 392 000
+    let base = Date(timeIntervalSince1970: 1_795_392_000)
+    return base.addingTimeInterval(TimeInterval(addSeconds))
+}
+
+private func makeSchedule(rotationWeeks: Int = 1, weeks: [[ScheduleEntry]]) -> Schedule {
+    Schedule(stationId: "test", year: 2000, catalogVersion: 1,
+             rotationWeeks: rotationWeeks, weeks: weeks)
+}
+
+private func makeResolver(_ schedule: Schedule, broadcasts: [Broadcast] = []) -> NowPlayingResolver {
+    NowPlayingResolver(schedule: schedule,
+                       catalog: CatalogDocument(version: 1, stations: [], broadcasts: broadcasts))
+}
+
+// MARK: - Test suite
+
 @Suite struct NowPlayingResolverTests {
     // Load the schedule from shared/schedules/ in the repo (compact JSON, 1 line).
     private static let schedule: Schedule = {
@@ -72,5 +95,89 @@ private let probes: [Probe] = [
             let result = try #require(Self.resolver.nowPlaying(at: dt, timeZone: tz))
             #expect(result.entry.startSec + result.offsetSec == p.startSec + p.offsetSec)
         }
+    }
+
+    // MARK: Empty schedule / week
+
+    @Test func emptyScheduleReturnsNil() {
+        let r = makeResolver(makeSchedule(weeks: []))
+        #expect(r.nowPlaying(at: monday(), timeZone: utc) == nil)
+    }
+
+    @Test func emptyWeekReturnsNil() {
+        let r = makeResolver(makeSchedule(weeks: [[ScheduleEntry]()]))
+        #expect(r.nowPlaying(at: monday(), timeZone: utc) == nil)
+    }
+
+    // MARK: Week rotation
+
+    @Test func weekRotationSelectsCorrectWeek() throws {
+        // 2-week rotation: weeks[0] has "show-a", weeks[1] has "show-b"
+        let schedule = makeSchedule(rotationWeeks: 2, weeks: [
+            [ScheduleEntry(startSec: 0, broadcastId: "show-a", kind: .program, durationSec: 3600)],
+            [ScheduleEntry(startSec: 0, broadcastId: "show-b", kind: .program, durationSec: 3600)],
+        ])
+        let r = makeResolver(schedule)
+
+        // 2026-11-23 is ISO week 48 → index = (48-1) % 2 = 1 → show-b
+        let resultA = try #require(r.nowPlaying(at: monday(), timeZone: utc))
+        #expect(resultA.entry.broadcastId == "show-b")
+
+        // 2026-11-30 is ISO week 49 → index = (49-1) % 2 = 0 → show-a
+        let nextMonday = monday(7 * 24 * 3600)
+        let resultB = try #require(r.nowPlaying(at: nextMonday, timeZone: utc))
+        #expect(resultB.entry.broadcastId == "show-a")
+    }
+
+    // MARK: upNext slicing
+
+    private static let threeEntrySchedule: Schedule = makeSchedule(weeks: [[
+        ScheduleEntry(startSec: 0,   broadcastId: "s1", kind: .program, durationSec: 100),
+        ScheduleEntry(startSec: 100, broadcastId: "s2", kind: .program, durationSec: 100),
+        ScheduleEntry(startSec: 200, broadcastId: "s3", kind: .program, durationSec: 100),
+    ]])
+    private static let threeEntryResolver = makeResolver(threeEntrySchedule)
+
+    @Test func upNextTwoEntriesAtFirst() throws {
+        let result = try #require(Self.threeEntryResolver.nowPlaying(at: monday(0), timeZone: utc))
+        #expect(result.upNext.map(\.broadcastId) == ["s2", "s3"])
+    }
+
+    @Test func upNextOneEntryAtSecond() throws {
+        let result = try #require(Self.threeEntryResolver.nowPlaying(at: monday(100), timeZone: utc))
+        #expect(result.upNext.map(\.broadcastId) == ["s3"])
+    }
+
+    @Test func upNextEmptyAtLastEntry() throws {
+        let result = try #require(Self.threeEntryResolver.nowPlaying(at: monday(200), timeZone: utc))
+        #expect(result.upNext.isEmpty)
+    }
+
+    // MARK: Broadcast lookup
+
+    @Test func nilBroadcastIdProducesNilBroadcast() throws {
+        let schedule = makeSchedule(weeks: [[
+            ScheduleEntry(startSec: 0, broadcastId: nil, kind: .static, durationSec: 3600),
+        ]])
+        let result = try #require(makeResolver(schedule).nowPlaying(at: monday(), timeZone: utc))
+        #expect(result.broadcast == nil)
+    }
+
+    @Test func broadcastLookedUpFromCatalog() throws {
+        let schedule = makeSchedule(weeks: [[
+            ScheduleEntry(startSec: 0, broadcastId: "b1", kind: .program, durationSec: 3600),
+        ]])
+        let json = """
+        {"id":"b1","archiveItemId":"arc1","stationIds":["test"],"type":"aircheck","title":"Morning Show",
+         "airDate":null,"airDatePrecision":"unknown","airStartLocal":null,"dayPart":null,
+         "timeSource":"unknown","durationSec":3600,"audioURL":"https://archive.org/t.mp3",
+         "sourcePage":"https://archive.org/details/t","djNames":[],"musicContent":"none",
+         "featured":false,"notes":null}
+        """
+        let broadcast = try JSONDecoder().decode(Broadcast.self, from: Data(json.utf8))
+        let result = try #require(makeResolver(schedule, broadcasts: [broadcast])
+            .nowPlaying(at: monday(), timeZone: utc))
+        #expect(result.broadcast?.id == "b1")
+        #expect(result.broadcast?.title == "Morning Show")
     }
 }

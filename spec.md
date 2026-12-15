@@ -420,7 +420,9 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - ✓ **Dimensional rendering (§4d):** year number glows in decade accent color; red needle has bloom shadow; glass panels have specular highlight along top edge.
 - ✓ **Lock screen / remote commands:** `MPNowPlayingInfoCenter` populated on every tune (title, artist, album, live stream flag); `MPRemoteCommandCenter` wired for play/pause/toggle/next/previous; seek/skip commands disabled.
 - ☐ Haptics (detent click per station).
-- ☐ Tests: lookup conformance, playback integration against a local test server, dial snapshot tests.
+- ✓ **Tests — lookup conformance:** 10 tests covering golden fixture probes, empty schedules, week rotation, `upNext` slicing, and broadcast lookup. All passing.
+- ☐ **Tests — playback integration** *(future):* integration tests with a local HTTP test server: seek, failure skip, interruption handling. Requires test server scaffolding.
+- ☐ **Tests — dial snapshot** *(future):* XCTest snapshot tests for `DialView` / `YearStripView`. Lower priority until design is fully locked.
 
 ### M3 · CarPlay → TestFlight #1 (~10–15 h)
 - Apply for the CarPlay audio entitlement early (start the request during M0, since approval can take a while).
