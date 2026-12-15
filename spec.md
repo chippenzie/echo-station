@@ -1,4 +1,4 @@
-# EchoStation: Spec (DRAFT v0.18)
+# EchoStation: Spec (DRAFT v0.19)
 
 > Status: spec complete enough to start M0. Remaining unknowns are listed in §12 and get resolved by the M0 spikes.
 
@@ -74,21 +74,28 @@ Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits a
   - Fixed palette independent of decade/year: sage green face `#b1c28a`, dark green text `#263b29`, dark outer bezel `#0a0d0b`
 - **Band filter button:** toggles between FM and AM only. FM shows the 88–108 MHz scale; AM shows the 520–1700 kHz scale.
 - **Tuning scale (decided in M2 UI work):** a fixed, non-scrolling frequency scale showing the entire active band (FM: 88–108 MHz; AM: 520–1700 kHz). A red vertical bar moves along the scale to mark the selected station's real frequency position. Station positions are shown as subtle accent-colored ticks on the rail. Tapping anywhere on the scale tunes to the nearest station. Curated channels (no real frequency) are excluded from the scale in the current implementation.
-- **Tuning feel (current):** tapping the scale or pressing ◀◀/▶▶ snaps to the nearest station; the red bar animates to the new position with a spring transition. *(Future: static crossfade on seek, haptic detent clicks, and drag-to-tune with continuous audio preview — see §4b tuning feel goals below.)*
-- **Tuning feel (goals):**
-  - Static plays while the needle is between stations.
-  - Approaching a station, its audio fades in and the static fades out (signal strength = distance from the station's frequency).
-  - Haptic detent clicks as the needle passes each station.
-  - On release, the scale snaps to the nearest station.
+- **Tuning feel:** tapping the scale or pressing prev/next snaps to the nearest station; the red bar animates to the new position with a spring transition. Haptic detent clicks per station are planned (see M2 checklist).
 - **Seek buttons (◀◀ / ▶▶)** on either side of the knob jump to the previous/next station on the scale for the current year, like seek on a car radio:
   - **Three-phase crossfade** (decided in M2.3): Phase 1 (~0.25 s) fades the current station to silence while static noise fades in simultaneously; the outgoing stream is then cancelled (not merely paused) so a slow-loading stream can never start playing after the user has moved on. Phase 2 holds static while the new stream loads and seeks to the right offset (typically 1.5–4 s on archive.org). Phase 3 (~0.3 s) fades the new station in while static fades out. Static is generated locally (white noise, not streamed), so it plays instantly. Only one stream is ever playing at a time; rapid station changes are handled by a generation counter that cancels superseded load operations immediately.
   - **TODO (loading timeout):** archive.org streams occasionally stall indefinitely during Phase 2 — the stream never fires its `.readyToPlay` callback and the 10-second timeout is the only escape. This should be addressed with a shorter per-attempt timeout, retry logic, and/or a progress indicator so the user knows the stream is loading.
   - Seek wraps around: ▶▶ on the last station goes to the first, so the curated band is part of the loop.
   - **Buttons are disabled when only one station exists for the selected year** (decided in M2.3).
-  - **Long-press = scan mode:** steps through stations in that direction, playing about 5 seconds of each, until the listener taps again (which stays on the current station). Scan mode is shown by a pulsing "SCAN" indicator on the dial glass.
   - **Same behaviour everywhere:** next/previous on the lock screen, headphones and CarPlay step through stations in the current year, exactly like the on-screen buttons (`MPRemoteCommandCenter` next/previous track).
   - VoiceOver: "Next station" / "Previous station", announcing the station name on arrival.
-- **Behaviour while tuning:** passing over a station momentarily plays its live audio (crossfaded with static), as on a real radio. Audio for nearby stations is prefetched so this feels instant. *(Spike 2: prefetch up to 4 streams with no thermal cost; linear volume ramp on needle distance sounds better than a sqrt curve.)*
+- **Main controls bar (Figma 2003:7, implemented in M2):** a physical-style controls section below the dial containing:
+  - **VOLUME knob** (left): interactive drag gesture — drag up to increase, down to decrease; rotates 0°–270°; range 0.0–1.0, persists across station changes.
+  - **PLAY button** (center): toggles power. Visually dims when off (matching the disabled prev/next style) but remains tappable at all times.
+  - **Prev/next buttons**: previous/next station.
+  - **RANDOM button**: tunes to a random station from the full catalog across all years; automatically switches the year strip and band filter to match the selected station.
+  - **SCAN button**: activates scan mode (see below); button fills with the decade accent color while scanning.
+- **Scan mode (implemented in M2 via dedicated SCAN button):** when SCAN is active, the app steps through stations automatically — AM stations in ascending frequency order, then FM stations in ascending frequency order, within each year; then advances to the next year. Each station plays for a user-configurable dwell time (default 10 s). Pressing SCAN again stops scanning and stays on the current station. Years with no AM or FM stations are skipped.
+- **Preset buttons (Figma 2003:8, implemented in M2):** a row of 6 numbered buttons below the main controls. Each button saves a station + year pair.
+  - **Save:** hold a button for 2 seconds while the radio is on. The pilot light blinks 3 times to confirm. The button border and pilot light take on the accent color of the saved station's year (not the currently browsed year).
+  - **Recall:** tap a saved button while the radio is on. If already tuned to that station, tap is a no-op.
+  - **Erase:** hold a button for 2 seconds while the radio is off. The pilot light blinks 3 times to confirm erasure.
+  - **Press feedback:** the accent border dims to the standard divider color while a finger is held down on a saved button, returning on lift.
+  - **Radio off:** tapping a preset while off is a no-op.
+  - Presets reset on app launch for now; persistence is planned for a later milestone.
 - **ON/OFF power button** (decided in M2.3): a physical-style button labeled "ON" or "OFF" (like a vintage receiver). Pressing OFF cancels and releases any active or loading stream — not just pauses — so no background stream can start playing while the radio is off. Pressing ON re-tunes from scratch to the correct clock position; if the same broadcast is still on air it seeks into it, otherwise it loads a fresh stream. The dial and station info dim to 30% opacity while off. The LCD panel stays the same size in both states — "NOW PLAYING" always shows, stream content goes blank when off — to prevent layout shifts.
 - **Station info** under the dial: call sign, city, year, DJ and day part, when known. Tapping it opens Now Playing.
 - **Session persistence** (decided in M2.3): the app saves the last-tuned station (by ID, not list position) and year to device storage on every tune. On next launch it restores the same station and year and seeks into the right offset, so the radio picks up close to where you left off.
@@ -405,8 +412,10 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - ✓ **M2.2 DONE:** `NowPlayingResolver`, schedule-driven seek, `BundledScheduleRepository` with `Bundle.module` resources.
 - ✓ **M2.3 DONE:** Radio tab: year strip, tuning scale, needle, tune knob, seek buttons (with three-phase static crossfade), ON/OFF power button, now-playing info, session persistence, prev/next disabled when one station.
 - ✓ **M2 UI (ongoing):** LCD display panel (physical sage-green bezel, fixed palette, stable height across power states); fixed continuous frequency scale dial (FM 88–108 MHz / AM 520–1700 kHz) with red bar at real station frequency, tap-to-tune; band filter button cycles FM ↔ AM only.
-- ☐ Scan mode (long-press on seek buttons).
-- ☐ Tuning feel while dragging (continuous static/fade based on needle distance; currently snaps on release only).
+- ✓ **Main controls bar (Figma 2003:7):** VOLUME knob (interactive drag, 0–1 range, persists); PLAY button (on/off visual state, always tappable); prev/next; RANDOM (cross-year, auto-switches year and band); SCAN (dedicated toggle button, fills with accent color when active).
+- ✓ **Scan mode:** AM → FM within each year, year-by-year; 10 s dwell (user-configurable); cancellable via SCAN button.
+- ✓ **Preset buttons (Figma 2003:8):** 6 slots; hold 2 s to save (blinks 3×); tap to recall; hold 2 s when radio off to erase; per-preset year accent color; radio-off tap = no-op.
+- ☐ Preset persistence (currently resets on launch).
 - ☐ Hi-fi art direction (§4d): faceplate, dial glass, decade backlight.
 - ☐ Lock screen / remote commands (next/previous station).
 - ☐ Haptics (detent click per station).
