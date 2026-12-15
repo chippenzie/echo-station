@@ -5,36 +5,42 @@ import SwiftUI
 
 enum EchoTheme {
 
+    // MARK: App background (Figma dark direction)
+
+    /// Near-black background #131514 — always dark regardless of color scheme.
+    static let faceplate     = Color(red: 19/255,  green: 21/255,  blue: 20/255)
+    /// Off-white primary text #dcddcb.
+    static let textPrimary   = Color(red: 220/255, green: 221/255, blue: 203/255)
+    /// Muted sage secondary text / labels #969a8c.
+    static let textSecondary = Color(red: 150/255, green: 154/255, blue: 140/255)
+    /// Subtle divider / rail #3c403b.
+    static let divider       = Color(red: 60/255,  green: 64/255,  blue: 59/255)
+    /// Dark button background #303431.
+    static let buttonBg      = Color(red: 48/255,  green: 52/255,  blue: 49/255)
+    /// Dim button border #545a52.
+    static let buttonBorder  = Color(red: 84/255,  green: 90/255,  blue: 82/255)
+    /// Badge / inset background #232725.
+    static let badgeBg       = Color(red: 35/255,  green: 39/255,  blue: 37/255)
+
     // MARK: Glass
 
     /// Near-black dial window glass.
     static let dialGlass = Color(red: 13/255, green: 20/255, blue: 22/255)
 
-    // MARK: Faceplate
-
-    /// Brushed-silver faceplate (light mode).
-    static let faceplateSilver   = Color(red: 201/255, green: 201/255, blue: 196/255)
-    /// Graphite faceplate (dark mode).
-    static let faceplateGraphite = Color(red: 42/255,  green: 42/255,  blue: 40/255)
-
     // MARK: Needle
 
     static let needle = Color(red: 242/255, green: 242/255, blue: 238/255)
 
-    // MARK: Decade backlights
+    // MARK: Decade backlights (accent colors)
 
     /// Warm amber — 1960–1969.
-    static let backlight60s = Color(red: 242/255, green: 181/255, blue: 90/255)
+    static let backlight60s = Color(red: 214/255, green: 136/255, blue: 72/255)   // #d68848
     /// Cool blue — 1970–1979.
-    static let backlight70s = Color(red: 95/255,  green: 211/255, blue: 224/255)
+    static let backlight70s = Color(red: 95/255,  green: 211/255, blue: 224/255)  // #5fd3e0
 
-    // MARK: Helpers
+    // MARK: Helper
 
     static func backlight(for year: Int) -> Color {
         year >= 1970 ? backlight70s : backlight60s
-    }
-
-    static func faceplate(for scheme: ColorScheme) -> Color {
-        scheme == .dark ? faceplateGraphite : faceplateSilver
     }
 }

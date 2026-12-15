@@ -19,7 +19,7 @@ private struct DialBand {
 
     // FM: 88–108 MHz, minor every 0.5 MHz, major every 5 minor, label every 20 minor (10 MHz)
     static let fm = DialBand(min: 88, max: 108, minorStep: 0.5,
-                             majorEvery: 5, labelEvery: 20,
+                             majorEvery: 4, labelEvery: 4,
                              headerRight: "FM  87.5 — 108.0")
 
     // AM: 520–1700 kHz, minor every 50 kHz, major every 2 minor (100 kHz), label every 4 (200 kHz)

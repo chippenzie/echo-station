@@ -5,20 +5,19 @@ import Catalog
 
 public struct RadioView: View {
     @State private var vm = RadioViewModel()
-    @Environment(\.colorScheme) private var colorScheme
 
     public init() {}
 
     private var accentColor: Color { EchoTheme.backlight(for: vm.selectedYear) }
-    private var faceplateColor: Color { EchoTheme.faceplate(for: colorScheme) }
 
     public var body: some View {
         Group {
             switch vm.loadState {
             case .loading:
                 ProgressView("Loading…")
+                    .tint(EchoTheme.textSecondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(faceplateColor.ignoresSafeArea())
+                    .background(EchoTheme.faceplate.ignoresSafeArea())
             case .failed(let error):
                 ContentUnavailableView(
                     "Could not load catalog",
@@ -36,7 +35,7 @@ public struct RadioView: View {
 
     private var dialScreen: some View {
         ZStack(alignment: .top) {
-            faceplateColor.ignoresSafeArea()
+            EchoTheme.faceplate.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 headerView
@@ -54,25 +53,18 @@ public struct RadioView: View {
 
     // MARK: Header (Figma "Brand and source")
 
-    private var headerPrimary: Color {
-        colorScheme == .dark ? EchoTheme.needle : .black.opacity(0.75)
-    }
-    private var headerSecondary: Color {
-        colorScheme == .dark ? EchoTheme.needle.opacity(0.4) : .black.opacity(0.35)
-    }
-
     private var headerView: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Brand block
             VStack(alignment: .leading, spacing: 2) {
                 Text("ECHOSTATION")
                     .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(headerPrimary)
+                    .foregroundStyle(EchoTheme.textPrimary)
                     .kerning(2.2)
 
                 Text("RADIO TIME MACHINE")
                     .font(.system(size: 9, weight: .regular, design: .monospaced))
-                    .foregroundStyle(headerSecondary)
+                    .foregroundStyle(EchoTheme.textSecondary)
                     .kerning(0.5)
             }
             .padding(.horizontal, 24)
@@ -81,7 +73,7 @@ public struct RadioView: View {
 
             // Divider
             Rectangle()
-                .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color.black.opacity(0.08))
+                .fill(EchoTheme.divider)
                 .frame(height: 0.5)
                 .padding(.horizontal, 24)
 
@@ -90,12 +82,12 @@ public struct RadioView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("YEAR")
                         .font(.system(size: 9, weight: .regular, design: .monospaced))
-                        .foregroundStyle(headerSecondary)
+                        .foregroundStyle(EchoTheme.textSecondary)
                         .kerning(0.5)
 
                     Text(String(vm.selectedYear))
                         .font(.system(size: 28, weight: .bold, design: .monospaced))
-                        .foregroundStyle(headerPrimary)
+                        .foregroundStyle(accentColor)
                         .kerning(-1)
                         .contentTransition(.numericText())
                         .animation(.easeInOut(duration: 0.2), value: vm.selectedYear)
@@ -118,11 +110,11 @@ public struct RadioView: View {
         } label: {
             HStack(spacing: 4) {
                 Text("FM")
-                    .foregroundStyle(vm.bandFilter == .am ? headerSecondary : (vm.bandFilter == .fm ? accentColor : headerPrimary))
+                    .foregroundStyle(vm.bandFilter == .fm ? accentColor : EchoTheme.textSecondary)
                 Text("•")
-                    .foregroundStyle(headerSecondary)
+                    .foregroundStyle(EchoTheme.textSecondary)
                 Text("AM")
-                    .foregroundStyle(vm.bandFilter == .fm ? headerSecondary : (vm.bandFilter == .am ? accentColor : headerPrimary))
+                    .foregroundStyle(vm.bandFilter == .am ? accentColor : EchoTheme.textSecondary)
             }
             .font(.system(size: 9, weight: .bold, design: .monospaced))
             .kerning(0.3)
@@ -130,13 +122,10 @@ public struct RadioView: View {
             .padding(.vertical, 7)
             .background(
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(colorScheme == .dark ? Color(white: 0.14) : Color(white: 0.86))
+                    .fill(EchoTheme.badgeBg)
                     .overlay(
                         RoundedRectangle(cornerRadius: 4)
-                            .strokeBorder(
-                                colorScheme == .dark ? Color(white: 0.25) : Color(white: 0.68),
-                                lineWidth: 0.5
-                            )
+                            .strokeBorder(EchoTheme.divider, lineWidth: 0.5)
                     )
             )
         }
@@ -214,7 +203,7 @@ public struct RadioView: View {
                 Image(systemName: "backward.end.fill")
                     .font(.title2)
             }
-            .foregroundStyle(colorScheme == .dark ? .white.opacity(0.7) : .black.opacity(0.6))
+            .foregroundStyle(EchoTheme.textPrimary.opacity(vm.isPowered && vm.currentStationIndex > 0 ? 0.8 : 0.3))
             .accessibilityLabel("Previous station")
             .disabled(!vm.isPowered || vm.currentStationIndex == 0)
 
@@ -228,7 +217,7 @@ public struct RadioView: View {
                 Image(systemName: "forward.end.fill")
                     .font(.title2)
             }
-            .foregroundStyle(colorScheme == .dark ? .white.opacity(0.7) : .black.opacity(0.6))
+            .foregroundStyle(EchoTheme.textPrimary.opacity(vm.isPowered && vm.currentStationIndex < vm.stationsForCurrentYear.count - 1 ? 0.8 : 0.3))
             .accessibilityLabel("Next station")
             .disabled(!vm.isPowered || vm.currentStationIndex >= vm.stationsForCurrentYear.count - 1)
         }
@@ -263,16 +252,16 @@ private struct PowerButton: View {
         Button(action: action) {
             Text(isPowered ? "ON" : "OFF")
                 .font(.system(size: 12, weight: .bold, design: .monospaced))
-                .foregroundStyle(isPowered ? .black : .white.opacity(0.4))
+                .foregroundStyle(isPowered ? Color.black : EchoTheme.textSecondary)
                 .frame(width: 52, height: 52)
                 .background(
                     Circle()
-                        .fill(isPowered ? accentColor : Color(white: 0.18))
+                        .fill(isPowered ? accentColor : EchoTheme.buttonBg)
                 )
                 .overlay(
                     Circle()
                         .strokeBorder(
-                            isPowered ? accentColor.opacity(0.5) : Color(white: 0.3),
+                            isPowered ? accentColor.opacity(0.5) : EchoTheme.buttonBorder,
                             lineWidth: 1
                         )
                 )
