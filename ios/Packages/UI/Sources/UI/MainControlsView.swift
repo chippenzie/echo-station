@@ -47,7 +47,7 @@ struct MainControlsView: View {
     private var volumeSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("VOLUME")
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .font(EchoTheme.faceplateLabel(size: 9))
                 .foregroundStyle(EchoTheme.textSecondary)
                 .kerning(1)
                 .padding(.leading, 8)
@@ -75,7 +75,7 @@ struct MainControlsView: View {
     private var seekSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("SEEK / TRACK")
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .font(EchoTheme.faceplateLabel(size: 9))
                 .foregroundStyle(EchoTheme.textSecondary)
                 .kerning(1)
 

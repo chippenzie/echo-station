@@ -19,7 +19,7 @@ struct PresetButtonsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     Text("PRESETS")
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .font(EchoTheme.faceplateLabel(size: 9))
                         .foregroundStyle(EchoTheme.textSecondary)
                         .kerning(1.2)
                     Spacer()

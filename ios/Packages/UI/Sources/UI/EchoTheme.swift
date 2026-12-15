@@ -38,9 +38,17 @@ enum EchoTheme {
     /// Cool blue — 1970–1979.
     static let backlight70s = Color(red: 95/255,  green: 211/255, blue: 224/255)  // #5fd3e0
 
-    // MARK: Helper
+    // MARK: Helpers
 
     static func backlight(for year: Int) -> Color {
         year >= 1970 ? backlight70s : backlight60s
+    }
+
+    // MARK: Typography
+
+    /// Wide technical sans for faceplate labels and section headers.
+    /// Uses DIN Alternate Bold — a system font with the right industrial/70s equipment feel.
+    static func faceplateLabel(size: CGFloat) -> Font {
+        .custom("DINAlternate-Bold", size: size)
     }
 }

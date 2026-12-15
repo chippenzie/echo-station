@@ -49,7 +49,7 @@ private struct YearChip: View {
 
     var body: some View {
         Text(String(year))
-            .font(.system(size: 12, weight: isSelected ? .semibold : .regular, design: .monospaced))
+            .font(EchoTheme.faceplateLabel(size: 12))
             .foregroundStyle(accentColor.opacity(isSelected ? 1 : 0.4))
             .padding(.horizontal, 10)
             .padding(.vertical, 5)

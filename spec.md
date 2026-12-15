@@ -164,7 +164,7 @@ Built from CarPlay audio templates (`CPTabBarTemplate`, `CPListTemplate`/`CPGrid
 | Needle | off-white `#F2F2EE` |
 | Labels on faceplate | charcoal `#1A1A18` |
 
-**Typography:** a **wide technical sans** (squared, extended letterforms like 70s receivers and space-age signage, in the Eurostile family of styles) for the faceplate, dial labels and section headers. Choose an openly licensed font (e.g. from Google Fonts) to avoid licensing costs. SF Pro everywhere else for readability. Numerals on the dial use tabular figures.
+**Typography:** **DIN Alternate Bold** (system font, no bundling needed) for the faceplate, section headers, and year strip — a Germanic industrial standard typeface used extensively on 70s equipment labeling, with the right squared, wide feel. SF Monospaced for LCD display and dial frequency numerals. SF Pro everywhere else for readability.
 
 **Beyond the Radio tab: accents everywhere.** Library, Favorites and Settings use standard iOS layouts and controls, but take on the palette:
 - the current decade's backlight color as the app tint
@@ -416,7 +416,8 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - ✓ **Scan mode:** AM → FM within each year, year-by-year; 10 s dwell (user-configurable); cancellable via SCAN button.
 - ✓ **Preset buttons (Figma 2003:8):** 6 slots; hold 2 s to save (blinks 3×); tap to recall; hold 2 s when radio off to erase; per-preset year accent color; radio-off tap = no-op.
 - ☐ Preset persistence (currently resets on launch).
-- ☐ Hi-fi art direction (§4d): faceplate, dial glass, decade backlight.
+- ✓ **Typography (§4d):** DIN Alternate Bold for faceplate labels and section headers; SF Monospaced for LCD and dial numerals.
+- ☐ Hi-fi art direction (§4d): dimensional rendering (glow on needle/numerals, sheen on dial glass).
 - ☐ Lock screen / remote commands (next/previous station).
 - ☐ Haptics (detent click per station).
 - ☐ Tests: lookup conformance, playback integration against a local test server, dial snapshot tests.

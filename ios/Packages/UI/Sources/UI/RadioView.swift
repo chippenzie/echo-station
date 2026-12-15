@@ -59,7 +59,7 @@ public struct RadioView: View {
             // Brand block
             VStack(alignment: .leading, spacing: 2) {
                 Text("ECHOSTATION")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(EchoTheme.faceplateLabel(size: 18))
                     .foregroundStyle(EchoTheme.textPrimary)
                     .kerning(2.2)
 
