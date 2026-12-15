@@ -50,6 +50,7 @@ public struct RadioView: View {
         }
         // Animate the entire screen when crossing the decade boundary
         .animation(.easeInOut(duration: 0.3), value: vm.selectedYear >= 1970)
+        .sensoryFeedback(.impact(flexibility: .rigid, intensity: 0.7), trigger: vm.currentStationIndex)
     }
 
     // MARK: Header (Figma "Brand and source")

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - PresetButtonsView
 // Figma node 2003:8 — 6 preset slots, long-press to save, tap to recall.
@@ -110,13 +111,19 @@ private struct PresetButtonView: View {
                     longPressTriggered = false
                     return
                 }
-                if isSaved { onTune() }
+                if isSaved {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    onTune()
+                }
             }
             .onLongPressGesture(minimumDuration: 2, pressing: { pressing in
                 isPressing = pressing
             }) {
                 longPressTriggered = true
-                if onSave() { Task { await blink() } }
+                if onSave() {
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    Task { await blink() }
+                }
             }
     }
 
