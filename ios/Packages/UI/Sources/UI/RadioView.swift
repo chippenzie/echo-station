@@ -42,7 +42,7 @@ public struct RadioView: View {
                 yearStrip
                 infoSection
                 glassWindow
-                controlsSection
+                mainControls
                 debugSection
                 Spacer(minLength: 0)
             }
@@ -193,36 +193,18 @@ public struct RadioView: View {
         .padding(.bottom, 12)
     }
 
-    // MARK: Controls row
+    // MARK: Main controls (Figma 2003:7)
 
-    private var controlsSection: some View {
-        HStack(spacing: 48) {
-            Button {
-                Task { await vm.previousStation() }
-            } label: {
-                Image(systemName: "backward.end.fill")
-                    .font(.title2)
-            }
-            .foregroundStyle(EchoTheme.textPrimary.opacity(vm.isPowered && vm.currentStationIndex > 0 ? 0.8 : 0.3))
-            .accessibilityLabel("Previous station")
-            .disabled(!vm.isPowered || vm.currentStationIndex == 0)
-
-            PowerButton(isPowered: vm.isPowered, accentColor: accentColor) {
-                Task { await vm.togglePower() }
-            }
-
-            Button {
-                Task { await vm.nextStation() }
-            } label: {
-                Image(systemName: "forward.end.fill")
-                    .font(.title2)
-            }
-            .foregroundStyle(EchoTheme.textPrimary.opacity(vm.isPowered && vm.currentStationIndex < vm.stationsForCurrentYear.count - 1 ? 0.8 : 0.3))
-            .accessibilityLabel("Next station")
-            .disabled(!vm.isPowered || vm.currentStationIndex >= vm.stationsForCurrentYear.count - 1)
-        }
-        .padding(.top, 24)
-        .padding(.bottom, 8)
+    private var mainControls: some View {
+        MainControlsView(
+            isPowered: vm.isPowered,
+            canGoPrev: vm.currentStationIndex < vm.stationsForCurrentYear.count - 1,
+            canGoNext: vm.currentStationIndex > 0,
+            accentColor: accentColor,
+            onPrev: { Task { await vm.nextStation() } },
+            onPlay: { Task { await vm.togglePower() } },
+            onNext: { Task { await vm.previousStation() } }
+        )
     }
 
     // MARK: Debug URL
@@ -241,33 +223,3 @@ public struct RadioView: View {
     }
 }
 
-// MARK: - PowerButton
-
-private struct PowerButton: View {
-    let isPowered: Bool
-    let accentColor: Color
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(isPowered ? "ON" : "OFF")
-                .font(.system(size: 12, weight: .bold, design: .monospaced))
-                .foregroundStyle(isPowered ? Color.black : EchoTheme.textSecondary)
-                .frame(width: 52, height: 52)
-                .background(
-                    Circle()
-                        .fill(isPowered ? accentColor : EchoTheme.buttonBg)
-                )
-                .overlay(
-                    Circle()
-                        .strokeBorder(
-                            isPowered ? accentColor.opacity(0.5) : EchoTheme.buttonBorder,
-                            lineWidth: 1
-                        )
-                )
-                .shadow(color: isPowered ? accentColor.opacity(0.5) : .clear, radius: 8)
-        }
-        .accessibilityLabel(isPowered ? "Turn off" : "Turn on")
-        .animation(.easeInOut(duration: 0.15), value: isPowered)
-    }
-}

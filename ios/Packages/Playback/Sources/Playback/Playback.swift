@@ -34,6 +34,10 @@ public final class PlaybackController {
 
     /// Called once on the main actor the first time state becomes .playing.
     public var onPlaying: (@MainActor () -> Void)?
+    /// Called on the main actor when cancel() is called (used by waitForPlaying to unblock immediately).
+    public var onCancelled: (@MainActor () -> Void)?
+
+    public private(set) var isCancelled = false
 
     // MARK: Private
 
@@ -66,6 +70,19 @@ public final class PlaybackController {
         if case .playing = state { state = .paused }
     }
 
+    /// Permanently stops this controller. Invalidates the KVO observer so a slow-loading stream
+    /// cannot auto-play after the user has already moved to another station.
+    public func cancel() {
+        guard !isCancelled else { return }
+        isCancelled = true
+        statusObservation?.invalidate()
+        statusObservation = nil
+        player.pause()
+        onPlaying = nil
+        onCancelled?()
+        onCancelled = nil
+    }
+
     /// Seek to a new offset within the already-loaded stream and resume playing.
     public func seek(to offsetSec: Int) async {
         state = .loading
@@ -85,7 +102,7 @@ public final class PlaybackController {
             switch item.status {
             case .readyToPlay:
                 Task { @MainActor [weak self] in
-                    guard let self else { return }
+                    guard let self, !self.isCancelled else { return }
                     let target = CMTime(seconds: Double(startSec), preferredTimescale: 1000)
                     // toleranceAfter:2s matches spike-1 results (1.5–4.0 s to audio)
                     await self.player.seek(to: target,

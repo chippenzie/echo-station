@@ -1,0 +1,235 @@
+import SwiftUI
+
+// MARK: - MainControlsView
+// Figma node 2003:7 — VOLUME knob (left) + SEEK/TRACK buttons (right)
+
+struct MainControlsView: View {
+    let isPowered: Bool
+    let canGoPrev: Bool
+    let canGoNext: Bool
+    let accentColor: Color
+    var onPrev: () -> Void
+    var onPlay: () -> Void
+    var onNext: () -> Void
+
+    // Figma button palette
+    private let cDimBg  = Color(red: 48/255,  green: 52/255,  blue: 49/255)   // #303431
+    private let cDimBdr = Color(red: 84/255,  green: 90/255,  blue: 82/255)   // #545a52
+    private let cPlayBg = Color(red: 64/255,  green: 70/255,  blue: 61/255)   // #40463d
+    private let cPlayBdr = Color(red: 123/255, green: 132/255, blue: 115/255) // #7b8473
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(EchoTheme.divider)
+                .frame(height: 1)
+                .padding(.horizontal, 24)
+
+            HStack(alignment: .top, spacing: 0) {
+                volumeSection
+                    .padding(.leading, 25)
+                Spacer()
+                seekSection
+                    .padding(.trailing, 24)
+            }
+            .padding(.top, 16)
+            .padding(.bottom, 20)
+        }
+    }
+
+    // MARK: Left — volume knob
+
+    private var volumeSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("VOLUME")
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundStyle(EchoTheme.textSecondary)
+                .kerning(1)
+                .padding(.leading, 8)
+
+            VolumeKnobView(accentColor: accentColor)
+                .frame(width: 122, height: 122)
+                .padding(.top, 6)
+
+            HStack {
+                Text("−")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(EchoTheme.textSecondary)
+                Spacer()
+                Text("+")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(EchoTheme.textSecondary)
+            }
+            .frame(width: 122)
+            .padding(.top, 2)
+        }
+    }
+
+    // MARK: Right — seek / track
+
+    private var seekSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("SEEK / TRACK")
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundStyle(EchoTheme.textSecondary)
+                .kerning(1)
+
+            // ◀◀  ▶  ▶▶ buttons
+            HStack(spacing: 8) {
+                trackButton("◀◀", size: 12, w: 48,
+                            bg: cDimBg, border: cDimBdr,
+                            enabled: isPowered && canGoPrev,
+                            action: onPrev)
+
+                playButton
+
+                trackButton("▶▶", size: 12, w: 48,
+                            bg: cDimBg, border: cDimBdr,
+                            enabled: isPowered && canGoNext,
+                            action: onNext)
+            }
+            .padding(.top, 8)
+
+            // PREV / PLAY / NEXT labels
+            HStack(spacing: 8) {
+                Text("PREV").frame(width: 48)
+                Text("PLAY").frame(width: 64)
+                Text("NEXT").frame(width: 48)
+            }
+            .font(.system(size: 9, design: .monospaced))
+            .foregroundStyle(EchoTheme.textSecondary)
+            .padding(.top, 6)
+
+            // SOUND + SCAN utility buttons
+            HStack(spacing: 11) {
+                utilityButton("SOUND", w: 82)
+                utilityButton("SCAN",  w: 83)
+            }
+            .padding(.top, 10)
+        }
+    }
+
+    // Play button is always tappable but dims visually when off
+    private var playButton: some View {
+        Button(action: onPlay) {
+            Text("▶")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(EchoTheme.textPrimary.opacity(isPowered ? 1 : 0.3))
+                .frame(width: 64, height: 52)
+                .background(
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill((isPowered ? cPlayBg : cDimBg).opacity(isPowered ? 1 : 0.5))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 5)
+                                .strokeBorder(
+                                    (isPowered ? cPlayBdr : cDimBdr).opacity(isPowered ? 1 : 0.4),
+                                    lineWidth: 1
+                                )
+                        )
+                )
+        }
+        .buttonStyle(.plain)
+        .animation(.easeInOut(duration: 0.15), value: isPowered)
+    }
+
+    // MARK: Button builders
+
+    @ViewBuilder
+    private func trackButton(
+        _ label: String, size: CGFloat, w: CGFloat,
+        bg: Color, border: Color,
+        enabled: Bool, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(label)
+                .font(.system(size: size, weight: .bold))
+                .foregroundStyle(EchoTheme.textPrimary.opacity(enabled ? 1 : 0.3))
+                .frame(width: w, height: 52)
+                .background(
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(bg.opacity(enabled ? 1 : 0.5))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 5)
+                                .strokeBorder(border.opacity(enabled ? 1 : 0.4), lineWidth: 1)
+                        )
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+    }
+
+    @ViewBuilder
+    private func utilityButton(_ label: String, w: CGFloat) -> some View {
+        Button { } label: {
+            Text(label)
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundStyle(EchoTheme.textPrimary)
+                .frame(width: w, height: 27)
+                .background(
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(EchoTheme.badgeBg)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 3)
+                                .strokeBorder(EchoTheme.divider, lineWidth: 1)
+                        )
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(true)
+        .opacity(0.5)
+    }
+}
+
+// MARK: - VolumeKnobView
+
+private struct VolumeKnobView: View {
+    let accentColor: Color
+
+    var body: some View {
+        ZStack {
+            // Outer shell
+            Circle()
+                .fill(Color(white: 0.12))
+                .shadow(color: .black.opacity(0.8), radius: 10, y: 5)
+
+            // Rim — lighter ring with top highlight
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: [Color(white: 0.30), Color(white: 0.16)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .padding(5)
+
+            // Knurled face
+            Circle()
+                .fill(Color(white: 0.18))
+                .padding(12)
+
+            // Subtle knurling ring
+            Circle()
+                .strokeBorder(Color(white: 0.22), lineWidth: 0.5)
+                .padding(12)
+
+            // Center cap with radial gradient
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [Color(white: 0.20), Color(white: 0.11)],
+                        center: .init(x: 0.42, y: 0.38),
+                        startRadius: 0,
+                        endRadius: 28
+                    )
+                )
+                .padding(22)
+
+            // Accent marker at 12 o'clock
+            Capsule()
+                .fill(accentColor)
+                .frame(width: 5, height: 20)
+                .offset(y: -32)
+        }
+    }
+}

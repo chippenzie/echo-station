@@ -32,6 +32,8 @@ public final class RadioViewModel {
 
     private var catalog: CatalogDocument?
     private let staticNoise = StaticNoisePlayer()
+    // Incremented on every tune; lets concurrent tuneCrossfade calls detect they've been superseded.
+    private var tuneGeneration = 0
 
     // MARK: Computed
 
@@ -169,7 +171,9 @@ public final class RadioViewModel {
 
     public func togglePower() async {
         if isPowered {
-            playback?.pause()
+            // Cancel any loading stream so it cannot start playing after power-off.
+            playback?.cancel()
+            playback = nil
             isPowered = false
         } else {
             isPowered = true
@@ -217,15 +221,17 @@ public final class RadioViewModel {
 
     private func tuneCrossfade() async {
         guard isPowered else {
-            // Off: just update state silently, no audio change
             await tuneInstant()
             return
         }
 
+        tuneGeneration += 1
+        let gen = tuneGeneration
+
         let oldPlayback = playback
         let oldVolume = oldPlayback?.volume ?? 1
 
-        // Phase 1 (~0.25s): old audio fades out, static fades in concurrently
+        // Phase 1 (~0.25 s): current station fades to silence, static fades in.
         async let fadeOld: Void = linearFade(from: oldVolume, to: 0, over: 0.25) { v in
             oldPlayback?.volume = v
         }
@@ -233,7 +239,16 @@ public final class RadioViewModel {
             self?.staticNoise.volume = v
         }
         _ = await (fadeOld, fadeStatic)
-        oldPlayback?.pause()  // stop its archive.org stream before opening a new one
+
+        // Cancel the old stream — prevents a slow-loading controller from auto-playing later.
+        oldPlayback?.cancel()
+
+        guard tuneGeneration == gen else {
+            // A newer tune overtook us; leave the static for the winner to clean up.
+            return
+        }
+
+        playback = nil
 
         // Resolve the new station
         guard let catalog, let station = currentStation,
@@ -243,7 +258,6 @@ public final class RadioViewModel {
             await linearFade(from: 1, to: 0, over: 0.3) { [weak self] v in
                 self?.staticNoise.volume = v
             }
-            playback = nil
             nowPlaying = nil
             return
         }
@@ -251,7 +265,6 @@ public final class RadioViewModel {
         let resolver = NowPlayingResolver(schedule: schedule, catalog: catalog)
         guard let result = resolver.nowPlaying(at: Date(), timeZone: tz) else {
             await linearFade(from: 1, to: 0, over: 0.3) { [weak self] v in self?.staticNoise.volume = v }
-            playback = nil
             nowPlaying = nil
             return
         }
@@ -259,21 +272,23 @@ public final class RadioViewModel {
         nowPlaying = result
 
         guard let broadcast = result.broadcast else {
-            // Static / break_spot entry — no audio, just kill the static
             await linearFade(from: 1, to: 0, over: 0.3) { [weak self] v in self?.staticNoise.volume = v }
-            playback = nil
             return
         }
 
-        // Start new controller silently — it loads, seeks, and auto-plays at volume 0
+        // Phase 2: start new stream silently; static holds while it loads (typically 1.5–4 s).
         let newPlayback = PlaybackController(broadcast: broadcast, offsetSec: result.offsetSec)
         newPlayback.volume = 0
         playback = newPlayback
 
-        // Phase 2: static plays while the stream loads and seeks (1.5–4 s typically)
         await waitForPlaying(newPlayback, timeout: 10)
 
-        // Phase 3 (~0.3s): new audio fades in, static fades out concurrently
+        guard tuneGeneration == gen else {
+            newPlayback.cancel()
+            return
+        }
+
+        // Phase 3 (~0.3 s): new station fades in, static fades out.
         async let fadeIn: Void = linearFade(from: 0, to: 1, over: 0.3) { [weak newPlayback] v in
             newPlayback?.volume = v
         }
@@ -285,11 +300,12 @@ public final class RadioViewModel {
 
     // MARK: Helpers
 
-    /// Waits until controller.state == .playing or timeout elapses.
+    /// Waits until controller reaches .playing, is cancelled, or timeout elapses.
     private func waitForPlaying(_ controller: PlaybackController, timeout: Double) async {
         await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
             let box = ResumeOnce(cont)
             controller.onPlaying = { box.resume() }
+            controller.onCancelled = { box.resume() }
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(timeout))
                 box.resume()
