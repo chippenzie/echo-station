@@ -417,7 +417,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - ✓ **Preset buttons (Figma 2003:8):** 6 slots; hold 2 s to save (blinks 3×); tap to recall; hold 2 s when radio off to erase; per-preset year accent color; radio-off tap = no-op.
 - ☐ Preset persistence (currently resets on launch).
 - ✓ **Typography (§4d):** DIN Alternate Bold for faceplate labels and section headers; SF Monospaced for LCD and dial numerals.
-- ☐ Hi-fi art direction (§4d): dimensional rendering (glow on needle/numerals, sheen on dial glass).
+- ✓ **Dimensional rendering (§4d):** year number glows in decade accent color; red needle has bloom shadow; glass panels have specular highlight along top edge.
 - ☐ Lock screen / remote commands (next/previous station).
 - ☐ Haptics (detent click per station).
 - ☐ Tests: lookup conformance, playback integration against a local test server, dial snapshot tests.

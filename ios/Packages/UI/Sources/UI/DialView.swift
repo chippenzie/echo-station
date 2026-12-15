@@ -79,7 +79,7 @@ public struct DialView: View {
                 // Header: TUNING (left) | band range (right)
                 HStack {
                     Text("TUNING")
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .font(EchoTheme.faceplateLabel(size: 9))
                         .foregroundStyle(cMajor)
                         .kerning(1.2)
                     Spacer()
@@ -190,7 +190,8 @@ public struct DialView: View {
             Rectangle()
                 .fill(cIndicator)
                 .frame(width: 2, height: indicatorH)
-                .shadow(color: cIndicator.opacity(0.6), radius: 3)
+                .shadow(color: cIndicator.opacity(0.9), radius: 6)
+                .shadow(color: cIndicator.opacity(0.5), radius: 2)
                 .offset(x: x - 1, y: railY - indicatorH + 6)
         }
     }

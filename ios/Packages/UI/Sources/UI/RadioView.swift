@@ -90,6 +90,8 @@ public struct RadioView: View {
                         .font(.system(size: 28, weight: .bold, design: .monospaced))
                         .foregroundStyle(accentColor)
                         .kerning(-1)
+                        .shadow(color: accentColor.opacity(0.8), radius: 10)
+                        .shadow(color: accentColor.opacity(0.4), radius: 4)
                         .contentTransition(.numericText())
                         .animation(.easeInOut(duration: 0.2), value: vm.selectedYear)
                 }
@@ -150,6 +152,15 @@ public struct RadioView: View {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(accentColor.opacity(0.25), lineWidth: 0.5)
         )
+        .overlay(alignment: .top) {
+            LinearGradient(
+                colors: [.white.opacity(0.07), .clear],
+                startPoint: .top,
+                endPoint: .init(x: 0.5, y: 0.7)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .allowsHitTesting(false)
+        }
         .shadow(color: accentColor.opacity(0.15), radius: 8)
         .shadow(color: .black.opacity(0.4), radius: 6, y: 3)
         .padding(.horizontal, 20)
@@ -174,6 +185,16 @@ public struct RadioView: View {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(accentColor.opacity(0.25), lineWidth: 0.5)
         )
+        // Glass sheen — specular highlight along the top edge
+        .overlay(alignment: .top) {
+            LinearGradient(
+                colors: [.white.opacity(0.09), .white.opacity(0.02), .clear],
+                startPoint: .top,
+                endPoint: .init(x: 0.5, y: 0.6)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .allowsHitTesting(false)
+        }
         // Soft backlight glow behind the glass
         .shadow(color: accentColor.opacity(0.2), radius: 12)
         .shadow(color: .black.opacity(0.5), radius: 8, y: 4)
