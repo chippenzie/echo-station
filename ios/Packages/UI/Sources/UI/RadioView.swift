@@ -201,9 +201,12 @@ public struct RadioView: View {
             canGoPrev: vm.currentStationIndex < vm.stationsForCurrentYear.count - 1,
             canGoNext: vm.currentStationIndex > 0,
             accentColor: accentColor,
+            volume: vm.volume,
             onPrev: { Task { await vm.nextStation() } },
             onPlay: { Task { await vm.togglePower() } },
-            onNext: { Task { await vm.previousStation() } }
+            onNext: { Task { await vm.previousStation() } },
+            onVolumeChange: { vm.volume = $0 },
+            onRandom: { Task { await vm.randomStation() } }
         )
     }
 

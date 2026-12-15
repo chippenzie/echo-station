@@ -8,9 +8,12 @@ struct MainControlsView: View {
     let canGoPrev: Bool
     let canGoNext: Bool
     let accentColor: Color
+    let volume: Float          // 0.0 – 1.0
     var onPrev: () -> Void
     var onPlay: () -> Void
     var onNext: () -> Void
+    var onVolumeChange: (Float) -> Void
+    var onRandom: () -> Void
 
     // Figma button palette
     private let cDimBg  = Color(red: 48/255,  green: 52/255,  blue: 49/255)   // #303431
@@ -47,7 +50,7 @@ struct MainControlsView: View {
                 .kerning(1)
                 .padding(.leading, 8)
 
-            VolumeKnobView(accentColor: accentColor)
+            VolumeKnobView(volume: volume, accentColor: accentColor, onVolumeChange: onVolumeChange)
                 .frame(width: 122, height: 122)
                 .padding(.top, 6)
 
@@ -100,13 +103,31 @@ struct MainControlsView: View {
             .foregroundStyle(EchoTheme.textSecondary)
             .padding(.top, 6)
 
-            // SOUND + SCAN utility buttons
+            // RANDOM + SCAN utility buttons
             HStack(spacing: 11) {
-                utilityButton("SOUND", w: 82)
-                utilityButton("SCAN",  w: 83)
+                randomButton
+                utilityButton("SCAN", w: 83)
             }
             .padding(.top, 10)
         }
+    }
+
+    private var randomButton: some View {
+        Button(action: onRandom) {
+            Text("RANDOM")
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundStyle(EchoTheme.textPrimary)
+                .frame(width: 82, height: 27)
+                .background(
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(EchoTheme.badgeBg)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 3)
+                                .strokeBorder(EchoTheme.divider, lineWidth: 1)
+                        )
+                )
+        }
+        .buttonStyle(.plain)
     }
 
     // Play button is always tappable but dims visually when off
@@ -183,7 +204,17 @@ struct MainControlsView: View {
 // MARK: - VolumeKnobView
 
 private struct VolumeKnobView: View {
+    let volume: Float          // 0.0 – 1.0
     let accentColor: Color
+    var onVolumeChange: (Float) -> Void
+
+    // Volume at the moment a drag starts, so we accumulate deltas correctly.
+    @State private var dragBaseVolume: Float? = nil
+
+    // Knob travel: -135° (vol 0) → +135° (vol 1), centred at 0° = 50%.
+    private var markerDegrees: Double {
+        Double(volume) * 270.0 - 135.0
+    }
 
     var body: some View {
         ZStack {
@@ -192,7 +223,7 @@ private struct VolumeKnobView: View {
                 .fill(Color(white: 0.12))
                 .shadow(color: .black.opacity(0.8), radius: 10, y: 5)
 
-            // Rim — lighter ring with top highlight
+            // Rim
             Circle()
                 .fill(
                     LinearGradient(
@@ -208,12 +239,11 @@ private struct VolumeKnobView: View {
                 .fill(Color(white: 0.18))
                 .padding(12)
 
-            // Subtle knurling ring
             Circle()
                 .strokeBorder(Color(white: 0.22), lineWidth: 0.5)
                 .padding(12)
 
-            // Center cap with radial gradient
+            // Center cap
             Circle()
                 .fill(
                     RadialGradient(
@@ -225,11 +255,30 @@ private struct VolumeKnobView: View {
                 )
                 .padding(22)
 
-            // Accent marker at 12 o'clock
-            Capsule()
-                .fill(accentColor)
-                .frame(width: 5, height: 20)
-                .offset(y: -32)
+            // Accent marker — rotates with volume around the knob centre.
+            // The Group fills the full frame so rotationEffect pivots on the knob centre.
+            Group {
+                Capsule()
+                    .fill(accentColor)
+                    .frame(width: 5, height: 20)
+                    .offset(y: -32)
+            }
+            .rotationEffect(.degrees(markerDegrees))
+            .animation(.interactiveSpring(duration: 0.1), value: markerDegrees)
         }
+        .gesture(
+            DragGesture(minimumDistance: 1)
+                .onChanged { value in
+                    if dragBaseVolume == nil { dragBaseVolume = volume }
+                    // Drag up (negative height) → clockwise → louder
+                    let delta = Float(-value.translation.height) / 150.0
+                    let newVol = min(1, max(0, (dragBaseVolume ?? volume) + delta))
+                    onVolumeChange(newVol)
+                }
+                .onEnded { _ in
+                    dragBaseVolume = nil
+                }
+        )
+        .contentShape(Circle())
     }
 }

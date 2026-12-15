@@ -19,6 +19,10 @@ public final class RadioViewModel {
     public private(set) var nowPlaying: NowPlayingResult?
     public private(set) var playback: PlaybackController?
     public private(set) var isPowered: Bool = true
+    /// Stream volume, 0.0–1.0. Applied immediately to any active playback.
+    public var volume: Float = 0.7 {
+        didSet { playback?.volume = volume }
+    }
 
     public enum BandFilter {
         case all, fm, am
@@ -153,6 +157,37 @@ public final class RadioViewModel {
         await tuneCrossfade()
     }
 
+    public func randomStation() async {
+        guard let catalog else { return }
+
+        // Build the full cross-year pool: same broadcast-type filter as stationsForCurrentYear.
+        let programTypes: Set<BroadcastType> = [.aircheck, .news, .specialEvent]
+        var stationYears: [String: Set<Int>] = [:]
+        for b in catalog.broadcasts where programTypes.contains(b.type) {
+            guard let year = b.airDate.flatMap({ Int($0.prefix(4)) }) else { continue }
+            for sid in b.stationIds { stationYears[sid, default: []].insert(year) }
+        }
+
+        // Flatten into (year, stationId) pairs, excluding the current combo.
+        let currentId = currentStation?.id ?? ""
+        var candidates: [(year: Int, stationId: String)] = []
+        for (stationId, years) in stationYears {
+            for year in years where year != selectedYear || stationId != currentId {
+                candidates.append((year: year, stationId: stationId))
+            }
+        }
+
+        guard let pick = candidates.randomElement(),
+              let station = catalog.stations.first(where: { $0.id == pick.stationId }) else { return }
+
+        selectedYear = pick.year
+        bandFilter = station.frequency?.hasSuffix("kHz") == true ? .am : .fm
+
+        currentStationIndex = stationsForCurrentYear.firstIndex(where: { $0.id == pick.stationId }) ?? 0
+        savePosition()
+        await tuneCrossfade()
+    }
+
     public func cycleBandFilter() async {
         bandFilter = bandFilter == .fm ? .am : .fm
         currentStationIndex = 0
@@ -214,7 +249,9 @@ public final class RadioViewModel {
         nowPlaying = result
 
         guard let broadcast = result.broadcast else { return }
-        playback = PlaybackController(broadcast: broadcast, offsetSec: result.offsetSec)
+        let ctrl = PlaybackController(broadcast: broadcast, offsetSec: result.offsetSec)
+        ctrl.volume = volume
+        playback = ctrl
     }
 
     // MARK: Tuning — crossfade (seek buttons, dial, year change)
@@ -288,8 +325,9 @@ public final class RadioViewModel {
             return
         }
 
-        // Phase 3 (~0.3 s): new station fades in, static fades out.
-        async let fadeIn: Void = linearFade(from: 0, to: 1, over: 0.3) { [weak newPlayback] v in
+        // Phase 3 (~0.3 s): new station fades in to current volume, static fades out.
+        let targetVolume = volume
+        async let fadeIn: Void = linearFade(from: 0, to: targetVolume, over: 0.3) { [weak newPlayback] v in
             newPlayback?.volume = v
         }
         async let fadeOutStatic: Void = linearFade(from: 1, to: 0, over: 0.3) { [weak self] v in
