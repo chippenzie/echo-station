@@ -120,15 +120,15 @@ struct LCDDisplayView: View {
                 .frame(height: 1)
                 .padding(.top, 10)
 
-            // Now playing block (only when powered + stream available)
-            if isPowered, let broadcast = nowPlaying?.broadcast {
-                Text("NOW PLAYING")
-                    .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .foregroundStyle(Color.lcdSecondary)
-                    .kerning(0.8)
-                    .padding(.top, 8)
+            // Now playing block — always rendered to keep LCD height stable
+            Text("NOW PLAYING")
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundStyle(Color.lcdSecondary)
+                .kerning(0.8)
+                .padding(.top, 8)
 
-                HStack(alignment: .bottom, spacing: 0) {
+            HStack(alignment: .bottom, spacing: 0) {
+                if isPowered, let broadcast = nowPlaying?.broadcast {
                     Text(streamLabel(broadcast))
                         .font(.system(size: 15, weight: .bold, design: .monospaced))
                         .foregroundStyle(Color.lcdPrimary)
@@ -137,9 +137,13 @@ struct LCDDisplayView: View {
                     Spacer(minLength: 8)
                     LCDBarsView(playbackState: playback?.state)
                         .frame(width: 32, height: 14)
+                } else {
+                    // Blank placeholder keeps the row height consistent
+                    Text(" ")
+                        .font(.system(size: 15, weight: .bold, design: .monospaced))
                 }
-                .padding(.top, 4)
             }
+            .padding(.top, 4)
         }
     }
 

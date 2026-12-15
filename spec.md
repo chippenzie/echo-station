@@ -52,17 +52,30 @@ Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits a
 ```
    1964  1965  1966 [1968] 1969  1970      ← year strip
 ┌───────────────────────────────────────┐
-│ 550   770   1060   1260   1500   kHz  │  ← tuning scale
-│ ▏  ▏  ▏  ▏  ▏  ┃  ▏  ▏  ▏  ▏  ▏  ▏     │  ← needle fixed in center
-│               WABC                    │
+│ FM 1          88.7 MHz                │  ← LCD display (physical bezel)
+│ WABC  New York, NY                    │
+│ ─────────────────────────────────     │
+│ NOW PLAYING                           │
+│ WABC New York – Dan Ingram  ▌▌▌▌      │
 └───────────────────────────────────────┘
+   TUNING              FM  87.5 — 108.0
+   │  │  │  │  │  │  ┃  │  │  │  │  │  │  ← frequency scale
+   88          98              108         ← station at real freq; ┃ = red bar
         |◀◀      ( ◉ tune knob )      ▶▶|      ← seek buttons
-   Now on WABC · New York · 1968
-   Dan Ingram · weekday afternoon
 ```
 - **Year strip:** swipeable row of years (1960–1979). Years with no material for any station are greyed and skipped. Changing the year rebuilds the scale with that year's stations.
-- **Tuning scale:** a horizontal vintage frequency scale; swipe it (or turn the knob) under a fixed center needle. Historical stations sit at their real frequency. Curated channels go on their own "band" segment at the end of the scale (e.g. an "EchoStation" band), since they have no real frequency.
-- **Tuning feel:**
+- **LCD display panel** (decided in M2 UI work, sits between year strip and dial): a physical sage-green LCD in a dark bezel showing:
+  - Band label ("FM 1" / "AM") + "STEREO  •  LOC" when a station is tuned
+  - Frequency of the selected station (large monospaced numerals) + unit
+  - Station call sign and city
+  - "NOW PLAYING" label (always shown; keeps panel height stable across power states)
+  - Stream title + DJ name + animated VU bars when powered and playing
+  - Loading spinner while stream is buffering; static staircase bars when off
+  - Fixed palette independent of decade/year: sage green face `#b1c28a`, dark green text `#263b29`, dark outer bezel `#0a0d0b`
+- **Band filter button:** toggles between FM and AM only. FM shows the 88–108 MHz scale; AM shows the 520–1700 kHz scale.
+- **Tuning scale (decided in M2 UI work):** a fixed, non-scrolling frequency scale showing the entire active band (FM: 88–108 MHz; AM: 520–1700 kHz). A red vertical bar moves along the scale to mark the selected station's real frequency position. Station positions are shown as subtle accent-colored ticks on the rail. Tapping anywhere on the scale tunes to the nearest station. Curated channels (no real frequency) are excluded from the scale in the current implementation.
+- **Tuning feel (current):** tapping the scale or pressing ◀◀/▶▶ snaps to the nearest station; the red bar animates to the new position with a spring transition. *(Future: static crossfade on seek, haptic detent clicks, and drag-to-tune with continuous audio preview — see §4b tuning feel goals below.)*
+- **Tuning feel (goals):**
   - Static plays while the needle is between stations.
   - Approaching a station, its audio fades in and the static fades out (signal strength = distance from the station's frequency).
   - Haptic detent clicks as the needle passes each station.
@@ -75,7 +88,7 @@ Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits a
   - **Same behaviour everywhere:** next/previous on the lock screen, headphones and CarPlay step through stations in the current year, exactly like the on-screen buttons (`MPRemoteCommandCenter` next/previous track).
   - VoiceOver: "Next station" / "Previous station", announcing the station name on arrival.
 - **Behaviour while tuning:** passing over a station momentarily plays its live audio (crossfaded with static), as on a real radio. Audio for nearby stations is prefetched so this feels instant. *(Spike 2: prefetch up to 4 streams with no thermal cost; linear volume ramp on needle distance sounds better than a sqrt curve.)*
-- **ON/OFF power button** (decided in M2.3): a physical-style button labeled "ON" or "OFF" (like a vintage receiver). Pressing OFF pauses the audio but keeps the stream loaded in memory. Pressing ON again seeks back to the current clock position in the same broadcast without re-fetching the file; if the broadcast has changed in the interim it re-tunes from scratch. The dial and station info dim to 30% opacity while off.
+- **ON/OFF power button** (decided in M2.3): a physical-style button labeled "ON" or "OFF" (like a vintage receiver). Pressing OFF pauses the audio but keeps the stream loaded in memory. Pressing ON again seeks back to the current clock position in the same broadcast without re-fetching the file; if the broadcast has changed in the interim it re-tunes from scratch. The dial and station info dim to 30% opacity while off. The LCD panel stays the same size in both states — "NOW PLAYING" always shows, stream content goes blank when off — to prevent layout shifts.
 - **Station info** under the dial: call sign, city, year, DJ and day part, when known. Tapping it opens Now Playing.
 - **Session persistence** (decided in M2.3): the app saves the last-tuned station (by ID, not list position) and year to device storage on every tune. On next launch it restores the same station and year and seeks into the right offset, so the radio picks up close to where you left off.
 
@@ -390,6 +403,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - ✓ **M2.1 DONE:** Catalog loading (bundled JSON behind `CatalogRepository`), schedule lookup, live playback with seek-to-offset.
 - ✓ **M2.2 DONE:** `NowPlayingResolver`, schedule-driven seek, `BundledScheduleRepository` with `Bundle.module` resources.
 - ✓ **M2.3 DONE:** Radio tab: year strip, tuning scale, needle, tune knob, seek buttons (with three-phase static crossfade), ON/OFF power button, now-playing info, session persistence, prev/next disabled when one station.
+- ✓ **M2 UI (ongoing):** LCD display panel (physical sage-green bezel, fixed palette, stable height across power states); fixed continuous frequency scale dial (FM 88–108 MHz / AM 520–1700 kHz) with red bar at real station frequency, tap-to-tune; band filter button cycles FM ↔ AM only.
 - ☐ Scan mode (long-press on seek buttons).
 - ☐ Tuning feel while dragging (continuous static/fade based on needle distance; currently snaps on release only).
 - ☐ Hi-fi art direction (§4d): faceplate, dial glass, decade backlight.
