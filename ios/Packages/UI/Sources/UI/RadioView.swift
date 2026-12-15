@@ -172,6 +172,7 @@ public struct RadioView: View {
         DialView(
             stations: vm.stationsForCurrentYear,
             selectedIndex: vm.currentStationIndex,
+            bandFilter: vm.bandFilter,
             accentColor: accentColor
         ) { index in
             await vm.tune(to: index)

@@ -1,48 +1,70 @@
 import SwiftUI
 import Catalog
 
-// MARK: - Dial layout constants
-// File-scoped so StationMarkerView (same file) can read them without coupling.
+// MARK: - Band configuration
 
-fileprivate enum DialL {
-    static let height: CGFloat          = 100
-    static let stationSpacing: CGFloat  = 110
-    /// Y distance from glass top to the scale baseline.
-    static let scaleLineY: CGFloat      = 60
-    static let selectedTickH: CGFloat   = 30
-    static let regularTickH: CGFloat    = 18
-    static let minorTickH: CGFloat      = 7
-    static let minorTickCount: Int      = 4
-    /// Fixed height reserved below the scale line for labels.
-    static let labelAreaH: CGFloat      = 40
+private struct DialBand {
+    let min, max, minorStep: Double
+    let majorEvery, labelEvery: Int
+    let headerRight: String
+
+    var range: Double { max - min }
+    var tickCount: Int { Int((range / minorStep).rounded()) }
+
+    func labelValue(tick i: Int) -> String? {
+        guard i % labelEvery == 0 else { return nil }
+        let v = min + Double(i) * minorStep
+        return v == v.rounded() ? String(Int(v)) : String(format: "%.1f", v)
+    }
+
+    // FM: 88–108 MHz, minor every 0.5 MHz, major every 5 minor, label every 20 minor (10 MHz)
+    static let fm = DialBand(min: 88, max: 108, minorStep: 0.5,
+                             majorEvery: 5, labelEvery: 20,
+                             headerRight: "FM  87.5 — 108.0")
+
+    // AM: 520–1700 kHz, minor every 50 kHz, major every 2 minor (100 kHz), label every 4 (200 kHz)
+    static let am = DialBand(min: 520, max: 1700, minorStep: 50,
+                             majorEvery: 2, labelEvery: 4,
+                             headerRight: "AM  530 — 1700")
 }
 
 // MARK: - DialView
 
-/// Horizontal tuning scale. The needle is fixed at center; the scale
-/// scrolls left/right under it. Drag release snaps to the nearest station.
 public struct DialView: View {
     let stations: [Station]
-    /// Source of truth from parent (e.g. seek buttons). Drives .onChange sync.
     let selectedIndex: Int
-    /// Backlight accent color — amber (1960s) or blue (1970s).
+    let bandFilter: RadioViewModel.BandFilter
     let accentColor: Color
     var onTune: (Int) async -> Void
 
-    /// Drives the visual position immediately on drag end, independent of async onTune.
     @State private var displayIndex: Int
-    @State private var dragOffset: CGFloat = 0
 
-    private typealias L = DialL
+    // Figma-exact palette
+    private let cRail      = Color(red: 60/255,  green: 64/255,  blue: 59/255)
+    private let cMajor     = Color(red: 150/255, green: 154/255, blue: 140/255)
+    private let cMinor     = Color(red: 91/255,  green: 96/255,  blue: 88/255)
+    private let cIndicator = Color(red: 214/255, green: 72/255,  blue: 72/255)
+
+    // Figma layout constants
+    private let hPad: CGFloat      = 25
+    private let railY: CGFloat     = 47
+    private let majorH: CGFloat    = 15
+    private let minorH: CGFloat    = 8
+    private let indicatorH: CGFloat = 26
+    private let viewH: CGFloat     = 72
+
+    private var band: DialBand { bandFilter == .am ? .am : .fm }
 
     public init(
         stations: [Station],
         selectedIndex: Int,
+        bandFilter: RadioViewModel.BandFilter,
         accentColor: Color,
         onTune: @escaping (Int) async -> Void
     ) {
         self.stations = stations
         self.selectedIndex = selectedIndex
+        self.bandFilter = bandFilter
         self.accentColor = accentColor
         self.onTune = onTune
         self._displayIndex = State(initialValue: selectedIndex)
@@ -50,167 +72,163 @@ public struct DialView: View {
 
     public var body: some View {
         GeometryReader { geo in
-            // .topLeading ensures the HStack starts at origin (0,0) so the
-            // .offset(x: markerOffset) arithmetic lands correctly.
+            let w = geo.size.width
+            let sw = w - 2 * hPad
+
             ZStack(alignment: .topLeading) {
-                EchoTheme.dialGlass
-
-                // Scale baseline + minor ticks (behind station content)
-                Canvas { ctx, size in
-                    drawScale(ctx: &ctx, size: size)
+                // Header: TUNING (left) | band range (right)
+                HStack {
+                    Text("TUNING")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .foregroundStyle(cMajor)
+                        .kerning(1.2)
+                    Spacer()
+                    Text(band.headerRight)
+                        .font(.system(size: 9, design: .monospaced))
+                        .foregroundStyle(cMajor)
                 }
+                .padding(.horizontal, hPad)
+                .frame(height: viewH, alignment: .top)
+                .padding(.top, 9)
 
-                stationMarkers(centerX: geo.size.width / 2)
-                needle(width: geo.size.width)
+                // Rail + ticks + labels
+                Canvas { ctx, _ in
+                    drawScale(&ctx, sw: sw)
+                }
+                .frame(width: w, height: viewH)
 
-                // Subtle glass sheen at top
+                // Station markers (accent-colored ticks at real frequency positions)
+                Canvas { ctx, _ in
+                    drawStationMarkers(&ctx, sw: sw)
+                }
+                .frame(width: w, height: viewH)
+                .allowsHitTesting(false)
+
+                // Red tuning indicator at selected station's frequency
+                indicatorBar(sw: sw)
+                    .allowsHitTesting(false)
+
+                // Subtle glass sheen
                 LinearGradient(
-                    colors: [.white.opacity(0.05), .clear],
+                    colors: [.white.opacity(0.04), .clear],
                     startPoint: .top,
-                    endPoint: .init(x: 0.5, y: 0.35)
+                    endPoint: .init(x: 0.5, y: 0.4)
                 )
                 .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
-            .gesture(dragGesture)
+            .gesture(tapGesture(sw: sw))
         }
-        .frame(height: L.height)
-        .clipped()
+        .frame(height: viewH)
         .onChange(of: selectedIndex) { _, new in
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                 displayIndex = new
-                dragOffset = 0
             }
+        }
+        .onChange(of: bandFilter) { _, _ in
+            displayIndex = selectedIndex
         }
     }
 
-    // MARK: Canvas scale
+    // MARK: Scale canvas
 
-    private func drawScale(ctx: inout GraphicsContext, size: CGSize) {
-        let scaleY = L.scaleLineY
-        let centerX = size.width / 2
+    private func drawScale(_ ctx: inout GraphicsContext, sw: CGFloat) {
+        // Rail
+        var rail = Path()
+        rail.move(to: CGPoint(x: hPad, y: railY))
+        rail.addLine(to: CGPoint(x: hPad + sw, y: railY))
+        ctx.stroke(rail, with: .color(cRail), lineWidth: 2)
 
-        // Horizontal baseline
-        var base = Path()
-        base.move(to: CGPoint(x: 0, y: scaleY))
-        base.addLine(to: CGPoint(x: size.width, y: scaleY))
-        ctx.stroke(base, with: .color(accentColor.opacity(0.25)), lineWidth: 0.5)
+        let n = band.tickCount
+        let pxPerTick = sw / CGFloat(n)
 
-        // Minor ticks between each pair of stations
-        guard stations.count > 1 else { return }
-        for i in 0..<(stations.count - 1) {
-            let stationX = centerX + CGFloat(i - displayIndex) * L.stationSpacing + dragOffset
-            for j in 1...L.minorTickCount {
-                let mx = stationX + L.stationSpacing * CGFloat(j) / CGFloat(L.minorTickCount + 1)
-                var t = Path()
-                t.move(to: CGPoint(x: mx, y: scaleY))
-                t.addLine(to: CGPoint(x: mx, y: scaleY - L.minorTickH))
-                ctx.stroke(t, with: .color(accentColor.opacity(0.22)), lineWidth: 0.5)
-            }
-        }
-    }
+        for i in 0...n {
+            let x = hPad + CGFloat(i) * pxPerTick
+            let isMajor = i % band.majorEvery == 0
+            let tickH = isMajor ? majorH : minorH
+            let color = isMajor ? cMajor : cMinor
+            let lw: CGFloat = isMajor ? 2 : 1
 
-    // MARK: Station markers
+            var t = Path()
+            t.move(to: CGPoint(x: x, y: railY - tickH))
+            t.addLine(to: CGPoint(x: x, y: railY))
+            ctx.stroke(t, with: .color(color), lineWidth: lw)
 
-    private func stationMarkers(centerX: CGFloat) -> some View {
-        HStack(alignment: .top, spacing: 0) {
-            ForEach(stations.indices, id: \.self) { i in
-                StationMarkerView(
-                    station: stations[i],
-                    isSelected: i == displayIndex,
-                    accentColor: accentColor
+            if let label = band.labelValue(tick: i) {
+                let txt = ctx.resolve(
+                    Text(label)
+                        .font(.system(size: 9, design: .monospaced))
+                        .foregroundStyle(cMajor)
                 )
-                .frame(width: L.stationSpacing, height: L.height)
+                ctx.draw(txt, at: CGPoint(x: x, y: railY + 11), anchor: .center)
             }
         }
-        .offset(x: markerOffset(centerX: centerX))
     }
 
-    // MARK: Needle
+    // MARK: Station marker canvas
 
-    private func needle(width: CGFloat) -> some View {
-        // Outer frame fills the full dial width/height; inner frame centers the
-        // 1.5pt needle horizontally and pins it to the top (reaching the scale line).
-        Rectangle()
-            .fill(EchoTheme.needle)
-            .frame(width: 1.5, height: L.scaleLineY)
-            .shadow(color: EchoTheme.needle.opacity(0.9), radius: 3)
-            .shadow(color: EchoTheme.needle.opacity(0.5), radius: 9)
-            .frame(width: width, height: L.height, alignment: .top)
-            .allowsHitTesting(false)
+    private func drawStationMarkers(_ ctx: inout GraphicsContext, sw: CGFloat) {
+        for station in stations {
+            guard let freq = freqValue(station),
+                  freq >= band.min, freq <= band.max else { continue }
+            let x = xFor(freq: freq, sw: sw)
+            var mk = Path()
+            mk.move(to: CGPoint(x: x, y: railY - majorH))
+            mk.addLine(to: CGPoint(x: x, y: railY))
+            ctx.stroke(mk, with: .color(accentColor.opacity(0.6)), lineWidth: 1.5)
+        }
     }
 
-    // MARK: Geometry
+    // MARK: Red indicator bar
 
-    private func markerOffset(centerX: CGFloat) -> CGFloat {
-        let selectedCenter = CGFloat(displayIndex) * L.stationSpacing + L.stationSpacing / 2
-        return centerX - selectedCenter + dragOffset
+    @ViewBuilder
+    private func indicatorBar(sw: CGFloat) -> some View {
+        if displayIndex < stations.count,
+           let freq = freqValue(stations[displayIndex]),
+           freq >= band.min, freq <= band.max {
+            let x = xFor(freq: freq, sw: sw)
+            Rectangle()
+                .fill(cIndicator)
+                .frame(width: 2, height: indicatorH)
+                .shadow(color: cIndicator.opacity(0.6), radius: 3)
+                .offset(x: x - 1, y: railY - indicatorH + 6)
+        }
     }
 
-    // MARK: Gesture
+    // MARK: Tap to tune
 
-    private var dragGesture: some Gesture {
-        DragGesture(minimumDistance: 4)
-            .onChanged { v in dragOffset = v.translation.width }
+    private func tapGesture(sw: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0)
             .onEnded { v in
-                let delta = Int((-v.translation.width / L.stationSpacing).rounded())
-                let newIndex = max(0, min(stations.count - 1, displayIndex + delta))
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                    displayIndex = newIndex
-                    dragOffset = 0
+                guard let idx = nearestStation(to: v.location.x, sw: sw),
+                      idx != selectedIndex else { return }
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                    displayIndex = idx
                 }
-                if newIndex != selectedIndex {
-                    Task { await onTune(newIndex) }
-                }
+                Task { await onTune(idx) }
             }
     }
-}
 
-// MARK: - StationMarkerView
+    // MARK: Helpers
 
-private struct StationMarkerView: View {
-    let station: Station
-    let isSelected: Bool
-    let accentColor: Color
-
-    private var tickHeight: CGFloat { isSelected ? DialL.selectedTickH : DialL.regularTickH }
-
-    var body: some View {
-        // Spacer fills the gap above the tick so its bottom edge lands on scaleLineY.
-        // Space = height - tickHeight - labelAreaH = 100 - tickH - 40.
-        VStack(spacing: 0) {
-            Spacer(minLength: 0)
-
-            tick
-
-            labels
-                .padding(.top, 5)
-                .frame(height: DialL.labelAreaH, alignment: .top)
-        }
+    private func xFor(freq: Double, sw: CGFloat) -> CGFloat {
+        hPad + CGFloat((freq - band.min) / band.range) * sw
     }
 
-    private var tick: some View {
-        RoundedRectangle(cornerRadius: 1)
-            .fill(accentColor.opacity(isSelected ? 1 : 0.5))
-            .frame(width: isSelected ? 2 : 1.5, height: tickHeight)
-            .shadow(color: accentColor.opacity(isSelected ? 0.9 : 0), radius: 4)
-            .shadow(color: accentColor.opacity(isSelected ? 0.5 : 0), radius: 10)
+    private func freqValue(_ station: Station) -> Double? {
+        guard let f = station.frequency else { return nil }
+        let parts = f.split(separator: " ", maxSplits: 1)
+        guard parts.count == 2 else { return nil }
+        return Double(parts[0])
     }
 
-    private var labels: some View {
-        VStack(spacing: 2) {
-            Text(station.callSign ?? station.name)
-                .font(.system(size: 11, weight: isSelected ? .semibold : .regular, design: .monospaced))
-                .foregroundStyle(accentColor.opacity(isSelected ? 1 : 0.55))
-                .lineLimit(1)
-                .shadow(color: accentColor.opacity(isSelected ? 0.6 : 0), radius: 4)
-
-            if let freq = station.frequency {
-                Text(freq)
-                    .font(.system(size: 9, design: .monospaced))
-                    .foregroundStyle(accentColor.opacity(isSelected ? 0.6 : 0.3))
-                    .lineLimit(1)
-            }
+    private func nearestStation(to tapX: CGFloat, sw: CGFloat) -> Int? {
+        var best: (index: Int, dist: CGFloat) = (-1, .infinity)
+        for (i, s) in stations.enumerated() {
+            guard let freq = freqValue(s), freq >= band.min, freq <= band.max else { continue }
+            let d = abs(tapX - xFor(freq: freq, sw: sw))
+            if d < best.dist { best = (i, d) }
         }
+        return best.dist < 60 ? best.index : nil
     }
 }

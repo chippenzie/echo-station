@@ -152,11 +152,7 @@ public final class RadioViewModel {
     }
 
     public func cycleBandFilter() async {
-        bandFilter = switch bandFilter {
-        case .all: .fm
-        case .fm:  .am
-        case .am:  .all
-        }
+        bandFilter = bandFilter == .fm ? .am : .fm
         currentStationIndex = 0
         savePosition()
         await tuneCrossfade()
