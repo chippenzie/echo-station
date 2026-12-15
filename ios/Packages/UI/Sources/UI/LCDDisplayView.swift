@@ -71,7 +71,7 @@ struct LCDDisplayView: View {
                     .kerning(1)
                 Spacer()
                 if station != nil {
-                    Text("STEREO  •  LOC")
+                    Text(bandFilter == .am ? "LOC" : "STEREO  •  LOC")
                         .font(.system(size: 9, weight: .bold, design: .monospaced))
                         .foregroundStyle(Color.lcdSecondary)
                         .kerning(0.3)
