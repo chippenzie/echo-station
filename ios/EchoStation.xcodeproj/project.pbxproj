@@ -15,6 +15,7 @@
 		AE596A101A82D13F049BD4DB /* UI in Frameworks */ = {isa = PBXBuildFile; productRef = 73526FB6906B4854BBE567CC /* UI */; };
 		B37C2919C1EFA8621F115ADF /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B5DB08AF5B973753420E907 /* ContentView.swift */; };
 		B8568D5E0323BE95FDAA7B37 /* CarPlay.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1737002C54DE79C157292EEB /* CarPlay.framework */; };
+		BCC5BBC75D77B24A7CBCA809 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A4F7AE2D228444D49C217770 /* PrivacyInfo.xcprivacy */; };
 		C6D5FBAF8D232281AE5AB323 /* CarPlayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3E868BEBB3AFCC8293F2F26 /* CarPlayController.swift */; };
 		E48B9611AF93A38869A4F3D2 /* NowPlayingResolver in Frameworks */ = {isa = PBXBuildFile; productRef = 5FE427E50B1E7307C2EB8D53 /* NowPlayingResolver */; };
 		FB40EDC0C09B17A299D30D03 /* Playback in Frameworks */ = {isa = PBXBuildFile; productRef = 9BF304C2F2E12680AFCF6413 /* Playback */; };
@@ -35,6 +36,7 @@
 		0C5F9D0403658E3BF882EB07 /* EchoStation.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = EchoStation.entitlements; sourceTree = "<group>"; };
 		11E96C768463A591D0BADCCC /* UI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = UI; path = Packages/UI; sourceTree = SOURCE_ROOT; };
 		1737002C54DE79C157292EEB /* CarPlay.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CarPlay.framework; path = System/Library/Frameworks/CarPlay.framework; sourceTree = SDKROOT; };
+		A4F7AE2D228444D49C217770 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		3B5DB08AF5B973753420E907 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		544929E6BBA3BEB2DFDCEC15 /* CarPlay */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CarPlay; path = Packages/CarPlay; sourceTree = SOURCE_ROOT; };
 		5643B8BAA834200887D624EF /* EchoStationApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoStationApp.swift; sourceTree = "<group>"; };
@@ -113,6 +115,7 @@
 				0C5F9D0403658E3BF882EB07 /* EchoStation.entitlements */,
 				5643B8BAA834200887D624EF /* EchoStationApp.swift */,
 				0B5BAF99001A948A633BDDF6 /* Info.plist */,
+				A4F7AE2D228444D49C217770 /* PrivacyInfo.xcprivacy */,
 			);
 			path = EchoStation;
 			sourceTree = "<group>";
@@ -151,6 +154,7 @@
 			buildPhases = (
 				9D94CFE9B8C6B5F0F15E0020 /* Sources */,
 				10E5D5B4167E355669C4AFB0 /* Frameworks */,
+				FC6DBF0102D2EAC66E6E41AF /* Resources */,
 			);
 			buildRules = (
 			);
@@ -221,6 +225,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		FC6DBF0102D2EAC66E6E41AF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BCC5BBC75D77B24A7CBCA809 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		9D94CFE9B8C6B5F0F15E0020 /* Sources */ = {
