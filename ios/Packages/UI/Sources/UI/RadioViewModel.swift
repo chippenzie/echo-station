@@ -465,6 +465,7 @@ public final class RadioViewModel {
         guard let broadcast = result.broadcast else { return }
         let ctrl = PlaybackController(broadcast: broadcast, offsetSec: result.offsetSec)
         ctrl.volume = volume
+        ctrl.onFinished = { [weak self] in Task { await self?.nextStation() } }
         playback = ctrl
         updateNowPlaying()
     }
@@ -531,6 +532,7 @@ public final class RadioViewModel {
         // Phase 2: start new stream silently; static holds while it loads (typically 1.5–4 s).
         let newPlayback = PlaybackController(broadcast: broadcast, offsetSec: result.offsetSec)
         newPlayback.volume = 0
+        newPlayback.onFinished = { [weak self] in Task { await self?.nextStation() } }
         playback = newPlayback
 
         await waitForPlaying(newPlayback, timeout: 10)

@@ -36,6 +36,8 @@ public final class PlaybackController {
     public var onPlaying: (@MainActor () -> Void)?
     /// Called on the main actor when cancel() is called (used by waitForPlaying to unblock immediately).
     public var onCancelled: (@MainActor () -> Void)?
+    /// Called on the main actor when the audio file plays to its end.
+    public var onFinished: (@MainActor () -> Void)?
 
     public private(set) var isCancelled = false
 
@@ -44,6 +46,7 @@ public final class PlaybackController {
     @ObservationIgnored private let player: AVPlayer
     @ObservationIgnored nonisolated(unsafe) private var timeObserverToken: Any?
     @ObservationIgnored nonisolated(unsafe) private var statusObservation: NSKeyValueObservation?
+    @ObservationIgnored nonisolated(unsafe) private var endObserver: NSObjectProtocol?
 
     // MARK: Init
 
@@ -56,6 +59,7 @@ public final class PlaybackController {
 
         observeStatus(item: item, startSec: offsetSec)
         observeTime()
+        observeEnd(item: item)
     }
 
     // MARK: Controls
@@ -77,8 +81,13 @@ public final class PlaybackController {
         isCancelled = true
         statusObservation?.invalidate()
         statusObservation = nil
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+            self.endObserver = nil
+        }
         player.pause()
         onPlaying = nil
+        onFinished = nil
         onCancelled?()
         onCancelled = nil
     }
@@ -103,7 +112,15 @@ public final class PlaybackController {
             case .readyToPlay:
                 Task { @MainActor [weak self] in
                     guard let self, !self.isCancelled else { return }
-                    let target = CMTime(seconds: Double(startSec), preferredTimescale: 1000)
+                    var seekSec = Double(startSec)
+                    // If the offset exceeds the actual file duration (e.g. a schedule slot is
+                    // longer than the recording), wrap to the start rather than seeking past
+                    // the end and playing silence.
+                    let duration = item.duration
+                    if duration.isNumeric && seekSec >= duration.seconds {
+                        seekSec = 0
+                    }
+                    let target = CMTime(seconds: seekSec, preferredTimescale: 1000)
                     // toleranceAfter:2s matches spike-1 results (1.5–4.0 s to audio)
                     await self.player.seek(to: target,
                                            toleranceBefore: .zero,
@@ -124,6 +141,19 @@ public final class PlaybackController {
         }
     }
 
+    private func observeEnd(item: AVPlayerItem) {
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime,
+            object: item,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, !self.isCancelled else { return }
+                self.onFinished?()
+            }
+        }
+    }
+
     private func observeTime() {
         timeObserverToken = player.addPeriodicTimeObserver(
             forInterval: CMTime(value: 1, timescale: 1),
@@ -138,6 +168,7 @@ public final class PlaybackController {
 
     deinit {
         statusObservation?.invalidate()
+        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         player.pause()
         let token = timeObserverToken
         let p = player
