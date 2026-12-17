@@ -36,6 +36,7 @@ final class CarPlayController {
         tabBarTemplate = CPTabBarTemplate(templates: [radioListTemplate, presetsListTemplate, yearsListTemplate])
         interfaceController.setRootTemplate(tabBarTemplate, animated: false, completion: nil)
 
+        Task { await vm.load() }
         observeViewModel()
     }
 
@@ -135,11 +136,14 @@ final class CarPlayController {
             _ = vm.selectedYear
             _ = vm.isPowered
             _ = vm.presets
+            _ = vm.loadState
+            _ = vm.availableYears
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 radioListTemplate.updateSections(makeRadioSections())
                 presetsListTemplate.updateSections(makePresetsSections())
+                yearsListTemplate.updateSections(makeYearsSections())
                 observeViewModel()
             }
         }

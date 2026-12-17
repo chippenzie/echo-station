@@ -54,6 +54,7 @@ public final class RadioViewModel {
     private var catalog: CatalogDocument?
     private let staticNoise = StaticNoisePlayer()
     @ObservationIgnored private var scanTask: Task<Void, Never>?
+    @ObservationIgnored private var loadStarted = false
     // Incremented on every tune; lets concurrent tuneCrossfade calls detect they've been superseded.
     private var tuneGeneration = 0
 
@@ -248,6 +249,8 @@ public final class RadioViewModel {
     // MARK: Load
 
     public func load() async {
+        guard !loadStarted else { return }
+        loadStarted = true
         do {
             catalog = try await BundledCatalogRepository().loadCatalog()
             restorePosition()
