@@ -34,10 +34,23 @@ public final class StaticNoisePlayer: @unchecked Sendable {
         try? engine.start()
     }
 
-    /// Output volume in 0–1. Set to 0 when idle.
+    private var fadeLevel: Float = 0
+    private var _masterVolume: Float = 1
+
+    /// Fade level in 0–1 (crossfade envelope). Set to 0 when idle.
     public var volume: Float {
-        get { engine.mainMixerNode.outputVolume }
-        set { engine.mainMixerNode.outputVolume = max(0, min(1, newValue)) }
+        get { fadeLevel }
+        set { fadeLevel = max(0, min(1, newValue)); applyOutput() }
+    }
+
+    /// User volume dial in 0–1; scales the static so it tracks the volume knob.
+    public var masterVolume: Float {
+        get { _masterVolume }
+        set { _masterVolume = max(0, min(1, newValue)); applyOutput() }
+    }
+
+    private func applyOutput() {
+        engine.mainMixerNode.outputVolume = fadeLevel * _masterVolume
     }
 
     deinit {

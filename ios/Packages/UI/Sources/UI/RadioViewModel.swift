@@ -31,7 +31,10 @@ public final class RadioViewModel {
     public private(set) var isPowered: Bool = true
     /// Stream volume, 0.0–1.0. Applied immediately to any active playback.
     public var volume: Float = 0.7 {
-        didSet { playback?.volume = volume }
+        didSet {
+            playback?.volume = volume
+            staticNoise.masterVolume = volume
+        }
     }
 
     public enum BandFilter {
@@ -251,6 +254,7 @@ public final class RadioViewModel {
     public func load() async {
         guard !loadStarted else { return }
         loadStarted = true
+        staticNoise.masterVolume = volume
         do {
             catalog = try await BundledCatalogRepository().loadCatalog()
             restorePosition()
