@@ -18,13 +18,13 @@ private let probes: [Probe] = [
     Probe(label: "Mon 00:00:00 PT", iso: "2026-11-23T00:00:00.000-08:00", tz: "America/Los_Angeles",
           broadcastId: "kya-1967-09-22-p1", startSec: 0, offsetSec: 0),
     Probe(label: "Mon 14:30:00 PT", iso: "2026-11-23T14:30:00.000-08:00", tz: "America/Los_Angeles",
-          broadcastId: "kya-1967-09-22-p1", startSec: 51492, offsetSec: 708),
+          broadcastId: "kya-1967-12-09-p1", startSec: 50533, offsetSec: 1667),
     Probe(label: "Wed 09:00:00 PT", iso: "2026-11-25T09:00:00.000-08:00", tz: "America/Los_Angeles",
-          broadcastId: "kya-1967-09-22-p1", startSec: 204394, offsetSec: 806),
+          broadcastId: "kya-1967-12-09-p1", startSec: 201934, offsetSec: 3266),
     Probe(label: "Sat 20:15:00 PT", iso: "2026-11-28T20:15:00.000-08:00", tz: "America/Los_Angeles",
-          broadcastId: "kya-1967-09-22-p1", startSec: 504493, offsetSec: 407),
+          broadcastId: "kya-1967-12-09-p1", startSec: 502718, offsetSec: 2182),
     Probe(label: "Sun 23:59:59 PT", iso: "2026-11-29T23:59:59.000-08:00", tz: "America/Los_Angeles",
-          broadcastId: "kya-1967-12-09-p1", startSec: 603921, offsetSec: 878),
+          broadcastId: "kya-1967-12-09-p1", startSec: 604285, offsetSec: 514),
 ]
 
 // MARK: - Synthetic helpers

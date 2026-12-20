@@ -590,14 +590,14 @@ public final class RadioViewModel {
 
     private func bandOrder(_ station: Station) -> Int {
         switch station.kind {
-        case .historical: return station.frequency?.hasSuffix("AM") == true ? 0 : 1
+        case .historical: return station.frequency?.hasSuffix("kHz") == true ? 0 : 1
         case .curated:    return 2
         }
     }
 
     private func parsedFreq(_ station: Station) -> Double? {
-        guard let f = station.frequency else { return nil }
-        return Double(f.replacingOccurrences(of: " AM", with: "").replacingOccurrences(of: " FM", with: ""))
+        guard let first = station.frequency?.components(separatedBy: " ").first else { return nil }
+        return Double(first)
     }
 }
 
