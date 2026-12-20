@@ -118,6 +118,9 @@ private struct PresetButtonView: View {
             }
             .onLongPressGesture(minimumDuration: 2, pressing: { pressing in
                 isPressing = pressing
+                if pressing {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.6)
+                }
             }) {
                 longPressTriggered = true
                 if onSave() {
