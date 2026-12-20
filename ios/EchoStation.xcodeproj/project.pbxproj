@@ -354,10 +354,11 @@
 				CODE_SIGN_ENTITLEMENTS = Sources/EchoStation/EchoStation.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = LWXMGNHSWX;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Sources/EchoStation/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Echo Station";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -442,10 +443,11 @@
 				CODE_SIGN_ENTITLEMENTS = Sources/EchoStation/EchoStation.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = LWXMGNHSWX;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Sources/EchoStation/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Echo Station";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
