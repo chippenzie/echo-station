@@ -416,8 +416,12 @@ public final class RadioViewModel {
     }
 
     public func selectYear(_ year: Int) async {
+        let previousStationId = currentStation?.id
         selectedYear = year
-        currentStationIndex = 0
+        // Stay on the same station when it has content in the new year; otherwise start at the bottom of the dial.
+        currentStationIndex = previousStationId.flatMap { id in
+            stationsForCurrentYear.firstIndex { $0.id == id }
+        } ?? 0
         savePosition()
         await tuneCrossfade()
     }
