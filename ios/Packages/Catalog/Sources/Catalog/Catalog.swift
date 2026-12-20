@@ -44,6 +44,44 @@ public struct Broadcast: Codable, Sendable {
     public let notes: String?
 }
 
+extension Broadcast {
+    /// Human-readable air date at the precision we actually know:
+    /// "September 22, 1967", "September 1967" or "1967". Nil when undated.
+    public var airDateDisplay: String? {
+        guard airDatePrecision != .unknown, let airDate else { return nil }
+        let parts = airDate.split(separator: "-").compactMap { Int($0) }
+        guard let year = parts.first else { return nil }
+        let month = parts.count > 1 ? parts[1] : nil
+        let day = parts.count > 2 ? parts[2] : nil
+
+        switch airDatePrecision {
+        case .exact where month != nil && day != nil:
+            return Self.format(year: year, month: month, day: day)
+        case .exact, .month:
+            if month != nil { return Self.format(year: year, month: month, day: nil) }
+            return String(year)
+        case .year, .unknown:
+            return String(year)
+        }
+    }
+
+    /// What to show wherever a broadcast is named: the air date, or the title if undated.
+    public var displayLabel: String { airDateDisplay ?? title }
+
+    private static func format(year: Int, month: Int?, day: Int?) -> String {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        guard let date = utc.date(from: DateComponents(year: year, month: month, day: day ?? 1)) else {
+            return String(year)
+        }
+        let formatter = DateFormatter()
+        formatter.calendar = utc
+        formatter.timeZone = utc.timeZone
+        formatter.setLocalizedDateFormatFromTemplate(day != nil ? "yMMMMd" : "yMMMM")
+        return formatter.string(from: date)
+    }
+}
+
 public enum BroadcastType: String, Codable, Sendable {
     case aircheck, news, commercial, jingle
     case specialEvent = "special_event"

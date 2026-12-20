@@ -133,6 +133,7 @@ struct LCDDisplayView: View {
                         .font(.system(size: 15, weight: .bold, design: .monospaced))
                         .foregroundStyle(Color.lcdPrimary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .truncationMode(.tail)
                     Spacer(minLength: 8)
                     LCDBarsView(playbackState: playback?.state)
@@ -164,8 +165,8 @@ struct LCDDisplayView: View {
     }
 
     private func streamLabel(_ broadcast: Broadcast) -> String {
-        guard let dj = broadcast.djNames.first, !dj.isEmpty else { return broadcast.title }
-        return "\(broadcast.title) — \(dj)"
+        guard let dj = broadcast.djNames.first, !dj.isEmpty else { return broadcast.displayLabel }
+        return "\(broadcast.displayLabel) — \(dj)"
     }
 }
 

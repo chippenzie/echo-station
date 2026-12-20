@@ -231,7 +231,7 @@ public final class RadioViewModel {
         }
 
         var info: [String: Any] = [
-            MPMediaItemPropertyTitle: nowPlaying?.broadcast?.title ?? station.name,
+            MPMediaItemPropertyTitle: nowPlaying?.broadcast?.displayLabel ?? station.name,
             MPMediaItemPropertyArtist: [station.callSign, station.city]
                 .compactMap { $0 }.joined(separator: " · "),
             MPMediaItemPropertyAlbumTitle: "EchoStation · \(selectedYear)",

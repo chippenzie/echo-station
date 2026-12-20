@@ -56,7 +56,7 @@ public struct NowPlayingInfoView: View {
     private var broadcastLine: some View {
         if let broadcast = result?.broadcast {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(broadcast.title)
+                Text(broadcast.displayLabel)
                     .font(.subheadline)
                     .lineLimit(1)
                 if let dj = broadcast.djNames.first {
