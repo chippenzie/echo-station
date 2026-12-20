@@ -226,6 +226,7 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 
 ## 6. Platforms
 - iOS first, native (Swift/SwiftUI), **minimum iOS 26**, with CarPlay audio app support.
+- **iPhone only** (`TARGETED_DEVICE_FAMILY = 1`; there is no iPad layout, and an iPad target would force all four orientations for App Store Connect). On an iPad it runs in compatibility mode.
 - **iPhone is portrait-only** (`UISupportedInterfaceOrientations` in `Info.plist`). The Figma landscape frame (node 2008-2) is a different arrangement (LCD and tuning rail on the left, volume and transport on the right, presets across the bottom), not a rotation of the portrait layout, so landscape is deferred as its own project.
 - Android later, native (Kotlin). Scheduling happens in the pipeline (later the API), so clients only look up precomputed schedules and both platforms behave identically by construction.
 
