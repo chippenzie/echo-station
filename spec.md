@@ -1,4 +1,4 @@
-# EchoStation: Spec (DRAFT v0.19)
+# EchoStation: Spec (DRAFT v0.20)
 
 > Status: spec complete enough to start M0. Remaining unknowns are listed in §12 and get resolved by the M0 spikes.
 
@@ -39,6 +39,7 @@ Android (native) follows later.
 - **Clock-mirrored with loop fallback:** at 6:49pm on a Tuesday, the station plays material that aired around a Tuesday evening in that station's era. When the archive has no match for that time slot, it fills from the station's general loop.
 - No skipping or seeking within a broadcast in live mode (seek buttons change stations; see §4b).
 - **Shared timeline for free:** schedules are precomputed by the pipeline and keyed to the local clock. Everyone tuned to the same station and year in the same time zone hears the same moment, with no streaming server.
+- **Breaks are switched off for now (decided Dec 2026):** the schedules still contain jingle/commercial/static entries, but the client skips them. Tuning in during a break plays the *next program from its start*, so every stream you hear is a real aircheck. Stitching ads and jingles back in is deferred (see §9.2 and §12).
 
 ### 4.2 Library mode (on demand)
 - Browse and search broadcasts by station, year, city, DJ and type.
@@ -63,27 +64,31 @@ Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits a
    88          98              108         ← station at real freq; ┃ = red bar
         |◀◀      ( ◉ tune knob )      ▶▶|      ← seek buttons
 ```
-- **Year strip:** swipeable row of years (1960–1979). Years with no material for any station are greyed and skipped. Changing the year rebuilds the scale with that year's stations.
+- **Year strip:** swipeable row listing only the years that have program material for at least one station (currently 1965–1979, with gaps). Changing the year rebuilds the scale with that year's stations.
+  - **Station-aware underline (decided in M2 UI work):** every non-selected year in which the *currently tuned station* has content is underlined (a 1 pt line in the accent color, offset 3 pt below the numerals). The set updates whenever the station changes, so it reads as "where else can I hear this station".
+  - **Year jumps keep your station:** tapping a year stays on the current station if it has content in that year (it plays that year's broadcast); otherwise it falls back to the first station on that year's dial (lowest AM frequency). The CarPlay year drill-down picks a specific station and is unaffected.
 - **LCD display panel** (decided in M2 UI work, sits between year strip and dial): a physical sage-green LCD in a dark bezel showing:
   - Band label ("FM 1" / "AM") + "STEREO  •  LOC" when a station is tuned
   - Frequency of the selected station (large monospaced numerals) + unit
   - Station call sign and city
   - "NOW PLAYING" label (always shown; keeps panel height stable across power states)
-  - Stream title + DJ name + animated VU bars when powered and playing
+  - **Air date** + DJ name + animated VU bars when powered and playing (e.g. "May 25, 1968 — Real Don Steele"). The stream title is no longer shown anywhere in the app; see the air-date rule below
   - Loading spinner while stream is buffering; static staircase bars when off
   - Fixed palette independent of decade/year: sage green face `#b1c28a`, dark green text `#263b29`, dark outer bezel `#0a0d0b`
+- **Air-date display rule (decided Dec 2026, universal):** wherever the app would show a broadcast's title, it shows the air date instead, formatted to the precision we actually know (`Broadcast.displayLabel` in the `Catalog` package): `exact` → "September 22, 1967"; `month` → "February 1968"; `year` → "1973"; `unknown` or missing date → falls back to the title. Applies to the LCD, `NowPlayingInfoView` and the lock-screen title. Month names follow the device language.
 - **Band filter button:** toggles between FM and AM only. FM shows the 88–108 MHz scale; AM shows the 520–1700 kHz scale.
 - **Tuning scale (decided in M2 UI work):** a fixed, non-scrolling frequency scale showing the entire active band (FM: 88–108 MHz; AM: 520–1700 kHz). A red vertical bar moves along the scale to mark the selected station's real frequency position. Station positions are shown as subtle accent-colored ticks on the rail. Tapping anywhere on the scale tunes to the nearest station. Curated channels (no real frequency) are excluded from the scale in the current implementation.
-- **Tuning feel:** tapping the scale or pressing prev/next snaps to the nearest station; the red bar animates to the new position with a spring transition. Haptic detent clicks per station are planned (see M2 checklist).
+- **Tuning feel:** tapping the scale or pressing prev/next snaps to the nearest station; the red bar animates to the new position with a spring transition. Every change of station fires a rigid haptic "detent" click (intensity 0.7).
 - **Seek buttons (◀◀ / ▶▶)** on either side of the knob jump to the previous/next station on the scale for the current year, like seek on a car radio:
   - **Three-phase crossfade** (decided in M2.3): Phase 1 (~0.25 s) fades the current station to silence while static noise fades in simultaneously; the outgoing stream is then cancelled (not merely paused) so a slow-loading stream can never start playing after the user has moved on. Phase 2 holds static while the new stream loads and seeks to the right offset (typically 1.5–4 s on archive.org). Phase 3 (~0.3 s) fades the new station in while static fades out. Static is generated locally (white noise, not streamed), so it plays instantly. Only one stream is ever playing at a time; rapid station changes are handled by a generation counter that cancels superseded load operations immediately.
   - **TODO (loading timeout):** archive.org streams occasionally stall indefinitely during Phase 2 — the stream never fires its `.readyToPlay` callback and the 10-second timeout is the only escape. This should be addressed with a shorter per-attempt timeout, retry logic, and/or a progress indicator so the user knows the stream is loading.
-  - Seek wraps around: ▶▶ on the last station goes to the first, so the curated band is part of the loop.
-  - **Buttons are disabled when only one station exists for the selected year** (decided in M2.3).
+  - ◀◀ steps toward the low end of the dial and ▶▶ toward the high end (AM ascending by frequency, then FM ascending, then curated channels).
+  - **On-screen buttons stop at the ends of the dial:** ◀◀ is disabled on the first station and ▶▶ on the last (so both are disabled when a year has one station). They do not wrap. *(Changed from the earlier "wraps around" design.)*
+  - **Wrapping still exists elsewhere:** the lock-screen/headphone/CarPlay next/previous commands and the auto-advance when a stream finishes call the same view-model step, which wraps modulo the station count.
   - **Same behaviour everywhere:** next/previous on the lock screen, headphones and CarPlay step through stations in the current year, exactly like the on-screen buttons (`MPRemoteCommandCenter` next/previous track).
   - VoiceOver: "Next station" / "Previous station", announcing the station name on arrival.
 - **Main controls bar (Figma 2003:7, implemented in M2):** a physical-style controls section below the dial containing:
-  - **VOLUME knob** (left): interactive drag gesture — drag up to increase, down to decrease; rotates 0°–270°; range 0.0–1.0, persists across station changes.
+  - **VOLUME knob** (left): interactive drag gesture — drag up to increase, down to decrease; rotates 0°–270°; range 0.0–1.0, persists across station changes. It scales **both** the station stream and the between-station static (the static's loudness = crossfade envelope × master volume).
   - **PLAY button** (center): toggles power. Visually dims when off (matching the disabled prev/next style) but remains tappable at all times.
   - **Prev/next buttons**: previous/next station.
   - **RANDOM button**: tunes to a random station from the full catalog across all years; automatically switches the year strip and band filter to match the selected station.
@@ -95,7 +100,8 @@ Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits a
   - **Erase:** hold a button for 2 seconds while the radio is off. The pilot light blinks 3 times to confirm erasure.
   - **Press feedback:** the accent border dims to the standard divider color while a finger is held down on a saved button, returning on lift.
   - **Radio off:** tapping a preset while off is a no-op.
-  - Presets reset on app launch for now; persistence is planned for a later milestone.
+  - Presets persist across launches (`UserDefaults`, stored as `stationId:year`).
+  - **Haptics:** a light "blip" on touch-down (intensity 0.6), a selection tick on recall, and a success notification on save/erase.
 - **ON/OFF power button** (decided in M2.3): a physical-style button labeled "ON" or "OFF" (like a vintage receiver). Pressing OFF cancels and releases any active or loading stream — not just pauses — so no background stream can start playing while the radio is off. Pressing ON re-tunes from scratch to the correct clock position; if the same broadcast is still on air it seeks into it, otherwise it loads a fresh stream. The dial and station info dim to 30% opacity while off. The LCD panel stays the same size in both states — "NOW PLAYING" always shows, stream content goes blank when off — to prevent layout shifts.
 - **Station info** under the dial: call sign, city, year, DJ and day part, when known. Tapping it opens Now Playing.
 - **Session persistence** (decided in M2.3): the app saves the last-tuned station (by ID, not list position) and year to device storage on every tune. On next launch it restores the same station and year and seeks into the right offset, so the radio picks up close to where you left off.
@@ -141,11 +147,16 @@ The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play
 - **About:** credits, Internet Archive attribution, takedown contact, catalog version.
 
 ## 4c. CarPlay
-Built from CarPlay audio templates (`CPTabBarTemplate`, `CPListTemplate`/`CPGridTemplate`, `CPNowPlayingTemplate`). Live radio only; no library in the car.
-- **Favorites tab:** presets and stations as large one-tap items.
-- **Stations tab:** every station with material in the **last-used year** (whatever year was last selected on the phone, persisted). The tab title shows the year, e.g. "Stations · 1968".
-- **Now Playing:** the standard template with station, year, DJ and artwork. Previous/next buttons seek to the previous/next station in the last-used year, matching the phone. Favorites stay one tap away in the Favorites tab.
-- No static or tuning-strip effects in the car: switching stations is a clean crossfade.
+Built from CarPlay audio templates (`CPTabBarTemplate`, `CPListTemplate`, `CPNowPlayingTemplate`). Live radio only; no library in the car. The CarPlay scene shares the phone's `RadioViewModel.shared`, so tuning, volume and the crossfade behave identically.
+
+**Implemented (M3):**
+- **Radio tab:** every station with material in the current year (header shows the year); the playing station is marked; tap to tune.
+- **Presets tab:** the six preset slots ("Preset 3 · KYA 1968", or "Empty"); tap to recall.
+- **Years tab:** list of years with material → tap a year to push that year's station list → tap a station to set the year and tune it.
+- **Now Playing:** the standard template; the up-next and album/artist buttons are disabled. Next/previous step through stations in the current year, matching the phone (they wrap).
+- All three tabs rebuild when the station, year, power, presets, load state or available years change (`withObservationTracking` re-armed after every change; the tracking block must read every property the lists depend on, or tabs go stale).
+
+**Planned, not built:** a Favorites tab with "station, any year" favorites (needs the Favorites feature, M6); a "Stations · 1968" style tab title; skipping the static effect in the car (currently CarPlay uses the same static crossfade as the phone).
 
 ## 4d. Art direction
 **Direction: 70s hi-fi receiver.** Think of a high-end stereo receiver from the mid-70s: a brushed-silver faceplate, a long black-glass dial window with a backlit frequency scale, a white needle, and heavy machined knobs.
@@ -177,7 +188,7 @@ The mini-player looks like a slim slice of the dial window.
 
 **Accessibility:** both backlight colors must keep 4.5:1 contrast for text on the dark glass. Reduce Motion disables the glow animation and needle inertia. All controls get VoiceOver labels; the tuning scale is adjustable with VoiceOver swipe up/down to step between stations. Dynamic Type applies everywhere except the dial graphics.
 
-**App icon:** a close-up of the backlit dial window and needle (to explore).
+**App icon (done):** a single 1024×1024 PNG with no alpha channel, in a light and a dark appearance variant, in `ios/Sources/EchoStation/Assets.xcassets/AppIcon.appiconset` (`ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon`). Source art lives in `/icons` (`echo.png`, `echodark.png`); the asset-catalog copies are resized and flattened. A tinted variant is optional and not done.
 
 ## 5. Content
 ### 5.1 Seed content (from a survey of the Internet Archive, Dec 2026)
@@ -196,10 +207,26 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 - **Stations:**
   - *Historical stations*, built from airchecks of a real station (e.g. WABC New York, 1968).
   - *Curated channels*, grouped by era or format and mixing many sources (e.g. "60s Top 40").
-- Commercials and jingles fill breaks between programs in live mode (see §9).
+- Commercials and jingles are meant to fill breaks between programs in live mode (see §9). **Currently disabled in the client** (§4.1); the clips stay in the catalog and still appear in the generated schedules.
+
+### 5.3 Current catalog (hand-made, bundled; Dec 2026)
+`shared/catalog/catalog.json` (copied into the `Catalog` package) is the source of truth: **10 stations, 84 broadcasts**, catalog version 1. Every audio URL was checked with a range request (HTTP 206), and every duration comes from the archive's file metadata.
+
+| | |
+|---|---|
+| Stations (9 historical + 1 curated) | KYA 1260 kHz, WABC 770 kHz, CKLW 800 kHz, KHJ 930 kHz, KFRC 610 kHz, WLS 890 kHz, WRKO 680 kHz, KMPX 106.9 MHz, WCBS-FM 101.1 MHz, and the curated "Top 40 Mix" |
+| Program broadcasts | 53 airchecks, dated 1965–1979 (the catalog has no `news` or `special_event` items yet) |
+| Break clips | 18 commercials and 13 jingles, each a short single-file clip |
+
+- KYA is the deepest station (18 broadcasts, 9 years); most other station-years have a single broadcast, so "live" mode on those mostly loops one recording.
+- Frequency strings are "1260 kHz" / "106.9 MHz"; the band (AM/FM) is derived from the unit.
+- **Break-clip rule:** a break spot plays an *entire* archive file, so break items must be short single-file clips (vintage commercial/promo reels were cut down to individual spots; jingle packs are instrumental). Generic spots are tagged to all stations; a few are station-specific (WRKO, KHJ). The scheduler picks break spots from within ±2 years of the schedule year and needs `airDate` set on them.
+- **Rights notes:** several 1960s spots use modern brand names (Coca-Cola, Buick, Rambler); the Ronco clips are audio from a TV broadcast. Check these against App Review before any public release.
+- **Coverage gaps checked:** WJMK (Chicago, 104.3) has nothing on archive.org from 1960–79; its material starts in 1985 (a "Chicago Radio Reunion" with ex-WLS/WCFL personalities) and the rest is 1990s–2010s oldies. WCFL is the natural Chicago rival to add if wanted.
 
 ## 6. Platforms
 - iOS first, native (Swift/SwiftUI), **minimum iOS 26**, with CarPlay audio app support.
+- **iPhone is portrait-only** (`UISupportedInterfaceOrientations` in `Info.plist`). The Figma landscape frame (node 2008-2) is a different arrangement (LCD and tuning rail on the left, volume and transport on the right, presets across the bottom), not a rotation of the portrait layout, so landscape is deferred as its own project.
 - Android later, native (Kotlin). Scheduling happens in the pipeline (later the API), so clients only look up precomputed schedules and both platforms behave identically by construction.
 
 ## 7. Architecture
@@ -229,6 +256,11 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 - Static noise for the tuning crossfade is generated on-device by `AVAudioEngine` + `AVAudioSourceNode` (white noise, amplitude ±0.12). No audio file is needed; it plays instantly at the start of a station switch.
 - `PlaybackController` exposes a `volume: Float` property and an `onPlaying` one-shot callback, used by the ViewModel to coordinate the three-phase crossfade without external state.
 - Session persistence uses `UserDefaults` keyed on station ID and year (not array index, which can shift if the catalog changes).
+- `RadioViewModel.shared` is one `@Observable`, `@MainActor` singleton used by both the phone UI and CarPlay. `load()` is idempotent (guarded by a `loadStarted` flag) so either scene can call it first.
+- **Static volume model:** `StaticNoisePlayer` has a `volume` (the crossfade envelope) and a `masterVolume` (the user's dial); the output level is their product, so the static follows the volume knob.
+- **Air-date formatting** lives in the `Catalog` package (`Broadcast.airDateDisplay` / `displayLabel`, UTC Gregorian `DateFormatter`, localized month names) with 5 unit tests, so the phone, lock screen and CarPlay can share it.
+- **Resolver break handling:** `NowPlayingResolver(schedule:catalog:includeBreaks:)` defaults to `includeBreaks: false` (see §9.2). Pass `true` for the raw schedule.
+- **Privacy manifest:** `PrivacyInfo.xcprivacy` is bundled: no tracking, no tracking domains, no collected data types, and the `UserDefaults` required-reason API declared with reason `CA92.1`. Update it if analytics (§10b) or any new tracked API is added.
 
 ## 7a. Pipeline: what the source metadata looks like
 From a sample of KYA, KFRC, KGO and KCBS items on the Internet Archive (Dec 2026):
@@ -331,7 +363,7 @@ For each (station, year), generate `rotationWeeks` (default 4) full weeks, Monda
    
    Within a tier, the PRNG picks among the candidates, skipping anything used in the previous N hours (default 6).
 2. **Place it** at the cursor and advance by its duration.
-3. **Break:** add 1–3 era-matched commercials/jingles (year ± 2), then a short static entry (~1–2 s; the sound is bundled in the app), then advance.
+3. **Break:** add 1–3 era-matched commercials/jingles (year ± 2), then a short static entry (~1–2 s; the sound is bundled in the app), then advance. *(The generator still emits these entries and the golden fixtures include them; the client currently ignores them, see §9.2.)*
 4. Repeat to the end of the week. The last item is trimmed at Sunday 24:00, and the next week starts cleanly.
 
 Only (station, year) pairs with material are generated. Size estimate: about 1,000 entries per week, so a few hundred KB per file before gzip.
@@ -342,6 +374,7 @@ nowPlaying(schedule, listenerLocalDateTime) -> (entry, offsetSec, upNext[])
 ```
 - `weekIndex = isoWeek(now) mod rotationWeeks`; `t = seconds since Monday 00:00 local`; binary-search the entry that covers `t`; seek to `t - entry.startSec`.
 - Mirrors the listener's local clock: same station, year and time zone means the same moment for everyone.
+- **Break skipping (current client behavior):** if `t` lands in a `break_spot` or `static` entry, the resolver returns the *next `program` entry* with `offsetSec = 0` (wrapping to the week's first program if none follows). `upNext` is computed from that program. Programs already in progress are unaffected, so the "same moment for everyone" property holds for program time; only break time is collapsed. `includeBreaks: true` restores the raw behavior. **Why:** break clips are short; when one finished, the player's end-of-stream handler advanced to the next *station*, and the new tune could land on another break, so the dial ping-ponged between stations. Re-enabling breaks requires making that handler advance to the next *schedule entry on the same station* instead.
 - **Failure handling:** if an audio URL fails, skip to the next entry and report the bad URL (feeds the link checker).
 - **Stale schedules:** if the catalog version changed, keep playing the cached schedule until the current item ends, then switch.
 - Later API equivalent: `GET /stations/{id}/schedule?year=1968&at=<ISO time>` returns the current entry + up next.
@@ -388,7 +421,7 @@ GitHub Actions: Linux job for `/pipeline` (lint, typecheck, Vitest, schema valid
 
 **Accounts:** none. Favorites and settings stay on device; iCloud sync later.
 
-**Analytics:** privacy-friendly anonymous basics (e.g. TelemetryDeck): app opens, station/year tuned, listen duration buckets, library plays, playback errors (incl. dead URLs). No user IDs, no tracking, no third-party ads, so the App Store privacy label stays "Data Not Linked to You". Crash reports via Xcode Organizer.
+**Analytics:** privacy-friendly anonymous basics (e.g. TelemetryDeck): app opens, station/year tuned, listen duration buckets, library plays, playback errors (incl. dead URLs). No user IDs, no tracking, no third-party ads, so the App Store privacy label stays "Data Not Linked to You". Crash reports via Xcode Organizer. The bundled `PrivacyInfo.xcprivacy` currently declares no collected data; adding analytics means updating it along with the App Store privacy label.
 
 ## 10c. Build plan
 **Pace:** a few hours a week, so milestones stay small and each one ends with something that runs. Effort estimates are rough focused hours, not calendar dates.
@@ -419,12 +452,18 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - ✓ **Typography (§4d):** DIN Alternate Bold for faceplate labels and section headers; SF Monospaced for LCD and dial numerals.
 - ✓ **Dimensional rendering (§4d):** year number glows in decade accent color; red needle has bloom shadow; glass panels have specular highlight along top edge.
 - ✓ **Lock screen / remote commands:** `MPNowPlayingInfoCenter` populated on every tune (title, artist, album, live stream flag); `MPRemoteCommandCenter` wired for play/pause/toggle/next/previous; seek/skip commands disabled.
-- ☐ Haptics (detent click per station).
-- ✓ **Tests — lookup conformance:** 10 tests covering golden fixture probes, empty schedules, week rotation, `upNext` slicing, and broadcast lookup. All passing.
+- ✓ **Haptics:** rigid detent click per station change; preset buttons give a light blip on touch-down, a selection tick on recall and a success notification on save/erase.
+- ✓ **Year strip polish:** underline for years where the tuned station has content; year jumps keep the current station when it has content that year.
+- ✓ **Air-date display:** precision-aware human-readable date replaces the stream title everywhere (§4b).
+- ✓ **Static follows the volume dial.**
+- ✓ **Break skipping in live mode** (§4.1, §9.2).
+- ✓ **Portrait-only, app icon (light/dark) and privacy manifest.**
+- ✓ **Tests — lookup conformance:** 15 `NowPlayingResolver` tests covering golden fixture probes, empty schedules, week rotation, `upNext` slicing, broadcast lookup, and break skipping (mid-break, mid-static, end-of-week wrap, raw `includeBreaks`). 5 `Catalog` tests cover air-date formatting by precision. Pipeline: 25 Vitest tests. All passing. (The iOS-only `UI` package can't run under macOS `swift test`; UI is verified through the simulator build.)
 - ☐ **Tests — playback integration** *(future):* integration tests with a local HTTP test server: seek, failure skip, interruption handling. Requires test server scaffolding.
 - ☐ **Tests — dial snapshot** *(future):* XCTest snapshot tests for `DialView` / `YearStripView`. Lower priority until design is fully locked.
 
 ### M3 · CarPlay → TestFlight #1 (~10–15 h)
+- ✓ **Status (Dec 2026):** CarPlay Radio / Presets / Years tabs and the Now Playing template are implemented (§4c); a Years-tab refresh bug was fixed. Privacy manifest, app icon and portrait pinning are done. Remaining: verify on a real car/head unit with the entitlement and provisioning profile, then ship TestFlight #1. The "minimal Favorites" item below was replaced by Presets.
 - Apply for the CarPlay audio entitlement early (start the request during M0, since approval can take a while).
 - Favorites (minimal: presets + stations, needed for the CarPlay Favorites tab), CarPlay tabs, Now Playing template.
 - **TestFlight #1 (personal):** dial + CarPlay, with the hand-made catalog bundled.
@@ -439,7 +478,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - App switches from the bundled catalog to the published catalog (manifest + cache). Nightly link check in CI.
 
 ### M6 · Rest of v1 → TestFlight #2 (~30–40 h)
-- Library tab, full Now Playing, Favorites tab polish, Settings (alarm per spike 3, sleep timer, static volume, tip jar, analytics, about), 3-step intro, accessibility pass, app icon.
+- Library tab, full Now Playing, Favorites tab polish, Settings (alarm per spike 3, sleep timer, static volume, tip jar, analytics, about), 3-step intro, accessibility pass. (App icon is already done.)
 - **TestFlight #2:** full v1 feature set, personal catalog.
 
 ### M7 · Public release track (time depends on legal review)
@@ -470,4 +509,12 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
   - **Spike 2 (tuning-audio-feel) — DONE.** Crossfade is smooth at all tested prefetch counts (2, 3, 4); no thermal issues at 4 streams. Linear volume curve sounds better than sqrt for this use case. **Conclusion:** prefetch up to 4 nearby streams; use linear volume ramp on distance-to-station for the crossfade.
   - **Spike 3 (alarmkit-stream) — DONE.** AlarmKit authorization (`.requestAuthorization()`) succeeds and returns `.authorized`. However, `AlarmManager.shared.schedule()` fails with `Error Domain=com.apple.AlarmKit.Alarm Code=0 "(null)"` — an internal framework error that fires before the documented `AlarmManager.AlarmError.maximumLimitReached` case would. Attempting to add an entitlement (`com.apple.developer.alarm`) was rejected by Xcode provisioning as "not a valid entitlement." **Conclusion:** AlarmKit requires an Apple-approved capability that is not available through the standard developer portal (similar to how CarPlay Audio required gated approval). The alarm clock feature in §9 must be redesigned for the near term: use `UNUserNotificationCenter` to fire a notification at the scheduled time; on tap, the app opens and immediately seeks to the right offset and plays. Apply for AlarmKit access as a follow-up once Apple makes the entitlement requestable. The `alarmUpdates` async sequence for auto-triggering audio on `.alerting` state remains the right long-term design.
   - **Spike 4 (whisper-time-checks) — DONE.** Ran whisper-cli 1.9.6 (base.en model) on the first 5 MB (~5 min) of 10 archive.org airchecks spanning KYA, WABC, CKLW, WCBS-FM, and KMPX (1965–1978). Results: 2 of 10 files had detected time checks (20%). Primary reason for misses: most KYA files begin with 5+ minutes of unbroken music — no DJ speech, nothing for Whisper to find. When DJ speech is present (WABC 1977), transcription accuracy is high: "W.A.B.C. Music time 12 minutes past five o'clock" transcribed verbatim. The regex patterns also missed several additional hits on WABC because DJs say times as words ("five oh five", "eight minutes past five") rather than digits — a systematic gap. **Conclusions:** (1) base.en model is accurate enough on 1970s broadcast-quality tape; small.en would help but isn't required. (2) The critical variable is where in the file DJ time checks occur — sampling only the first 5 min misses files that open with music. (3) The pipeline should sample multiple windows (e.g. 5–10 min intervals) rather than just the top. (4) Patterns must cover word-form times ("five oh five", "X minutes past/to Y"). (5) Manual reviewer confirmation remains necessary — Whisper is a first-pass triage tool, not a sole source of truth. Detection rate with multi-window sampling and improved patterns is estimated at 60–80%.
+- **Known gaps and decisions pending (Dec 2026):**
+  - **Break stitching** is off. To bring it back: make end-of-stream advance to the next entry on the *same* station (today `onFinished` calls `nextStation()`, which changes station), then construct the resolver with `includeBreaks: true`. Spots are short, so tune-time failures matter less once that works.
+  - **End of a program** still advances to the next *station* rather than the next scheduled entry on the same station (the same handler). With breaks skipped this only happens when a program file ends.
+  - **Year-jump buttons** ("same station, previous/next year") were considered and deferred; only KYA has multiple broadcasts per year, and most stations have one broadcast per year they cover.
+  - **Landscape layout** deferred (§6).
+  - **Loading timeout / retry** TODO in §4b is still open.
+  - **Catalog depth:** one broadcast for most station-years; more airchecks per station would make live mode feel less loop-like.
+  - **CarPlay:** decide whether to keep static in the car and when to add the Favorites tab.
 - Milestones / build plan.
