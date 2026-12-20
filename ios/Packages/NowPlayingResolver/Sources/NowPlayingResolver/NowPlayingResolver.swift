@@ -15,9 +15,13 @@ public struct NowPlayingResult: Sendable {
 public struct NowPlayingResolver: Sendable {
     private let schedule: Schedule
     private let broadcasts: [String: Broadcast]
+    private let includeBreaks: Bool
 
-    public init(schedule: Schedule, catalog: CatalogDocument) {
+    /// - Parameter includeBreaks: when false (default), jingle/commercial/static entries are skipped and
+    ///   a listener who tunes in during a break hears the next program from its start.
+    public init(schedule: Schedule, catalog: CatalogDocument, includeBreaks: Bool = false) {
         self.schedule = schedule
+        self.includeBreaks = includeBreaks
         self.broadcasts = Dictionary(uniqueKeysWithValues: catalog.broadcasts.map { ($0.id, $0) })
     }
 
@@ -41,14 +45,24 @@ public struct NowPlayingResolver: Sendable {
             }
         }
 
-        let entry = week[lo]
-        let nextStart = lo + 1
-        let nextEnd = Swift.min(lo + 3, week.count)
+        var index = lo
+        var offsetSec = t - week[lo].startSec
+        if !includeBreaks, week[lo].kind != .program {
+            // Inside a break: jump to the next program (wrapping to the week's first program).
+            guard let next = week[lo...].firstIndex(where: { $0.kind == .program })
+                    ?? week.firstIndex(where: { $0.kind == .program }) else { return nil }
+            index = next
+            offsetSec = 0
+        }
+
+        let entry = week[index]
+        let nextStart = index + 1
+        let nextEnd = Swift.min(index + 3, week.count)
         let upNext = nextStart < nextEnd ? Array(week[nextStart..<nextEnd]) : []
 
         return NowPlayingResult(
             entry: entry,
-            offsetSec: t - entry.startSec,
+            offsetSec: offsetSec,
             upNext: upNext,
             broadcast: entry.broadcastId.flatMap { broadcasts[$0] }
         )

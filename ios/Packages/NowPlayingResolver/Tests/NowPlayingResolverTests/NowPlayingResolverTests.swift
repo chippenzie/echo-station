@@ -43,9 +43,11 @@ private func makeSchedule(rotationWeeks: Int = 1, weeks: [[ScheduleEntry]]) -> S
              rotationWeeks: rotationWeeks, weeks: weeks)
 }
 
-private func makeResolver(_ schedule: Schedule, broadcasts: [Broadcast] = []) -> NowPlayingResolver {
+private func makeResolver(_ schedule: Schedule, broadcasts: [Broadcast] = [],
+                          includeBreaks: Bool = false) -> NowPlayingResolver {
     NowPlayingResolver(schedule: schedule,
-                       catalog: CatalogDocument(version: 1, stations: [], broadcasts: broadcasts))
+                       catalog: CatalogDocument(version: 1, stations: [], broadcasts: broadcasts),
+                       includeBreaks: includeBreaks)
 }
 
 // MARK: - Test suite
@@ -159,8 +161,53 @@ private func makeResolver(_ schedule: Schedule, broadcasts: [Broadcast] = []) ->
         let schedule = makeSchedule(weeks: [[
             ScheduleEntry(startSec: 0, broadcastId: nil, kind: .static, durationSec: 3600),
         ]])
-        let result = try #require(makeResolver(schedule).nowPlaying(at: monday(), timeZone: utc))
+        let result = try #require(makeResolver(schedule, includeBreaks: true).nowPlaying(at: monday(), timeZone: utc))
         #expect(result.broadcast == nil)
+    }
+
+    // MARK: Break skipping (default)
+
+    private static let breakSchedule = makeSchedule(weeks: [[
+        ScheduleEntry(startSec: 0, broadcastId: "p1", kind: .program, durationSec: 100),
+        ScheduleEntry(startSec: 100, broadcastId: "s1", kind: .breakSpot, durationSec: 20),
+        ScheduleEntry(startSec: 120, broadcastId: nil, kind: .static, durationSec: 2),
+        ScheduleEntry(startSec: 122, broadcastId: "p2", kind: .program, durationSec: 100),
+    ]])
+
+    @Test func duringBreakResolvesToNextProgramFromItsStart() throws {
+        let result = try #require(makeResolver(Self.breakSchedule).nowPlaying(at: monday(110), timeZone: utc))
+        #expect(result.entry.broadcastId == "p2")
+        #expect(result.entry.kind == .program)
+        #expect(result.offsetSec == 0)
+    }
+
+    @Test func duringStaticResolvesToNextProgram() throws {
+        let result = try #require(makeResolver(Self.breakSchedule).nowPlaying(at: monday(121), timeZone: utc))
+        #expect(result.entry.broadcastId == "p2")
+        #expect(result.offsetSec == 0)
+    }
+
+    @Test func duringProgramIsUnchanged() throws {
+        let result = try #require(makeResolver(Self.breakSchedule).nowPlaying(at: monday(50), timeZone: utc))
+        #expect(result.entry.broadcastId == "p1")
+        #expect(result.offsetSec == 50)
+    }
+
+    @Test func breakAtEndOfWeekWrapsToFirstProgram() throws {
+        let schedule = makeSchedule(weeks: [[
+            ScheduleEntry(startSec: 0, broadcastId: "p1", kind: .program, durationSec: 100),
+            ScheduleEntry(startSec: 100, broadcastId: "s1", kind: .breakSpot, durationSec: 20),
+        ]])
+        let result = try #require(makeResolver(schedule).nowPlaying(at: monday(110), timeZone: utc))
+        #expect(result.entry.broadcastId == "p1")
+        #expect(result.offsetSec == 0)
+    }
+
+    @Test func includeBreaksReturnsTheBreakEntry() throws {
+        let result = try #require(makeResolver(Self.breakSchedule, includeBreaks: true)
+            .nowPlaying(at: monday(110), timeZone: utc))
+        #expect(result.entry.broadcastId == "s1")
+        #expect(result.offsetSec == 10)
     }
 
     @Test func broadcastLookedUpFromCatalog() throws {
