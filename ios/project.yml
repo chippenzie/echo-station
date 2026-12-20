@@ -30,7 +30,8 @@ targets:
       properties:
         CFBundleDisplayName: Echo Station
         ITSAppUsesNonExemptEncryption: false
-        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: SplashBackground
         UIBackgroundModes:
           - audio
         UIApplicationSceneManifest:

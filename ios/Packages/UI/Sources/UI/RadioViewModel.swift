@@ -185,7 +185,10 @@ public final class RadioViewModel {
                 bandFilter = .fm
             }
         } else {
-            bandFilter = .fm
+            // First launch (nothing saved): start on the band of the first station in this year,
+            // so a fresh install never lands on an empty "NO SIGNAL" dial.
+            let first = stations(for: selectedYear).first
+            bandFilter = first?.frequency?.hasSuffix("kHz") == true ? .am : .fm
         }
 
         if let savedId, let idx = stationsForCurrentYear.firstIndex(where: { $0.id == savedId }) {

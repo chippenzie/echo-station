@@ -106,6 +106,11 @@ Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits a
 - **Station info** under the dial: call sign, city, year, DJ and day part, when known. Tapping it opens Now Playing.
 - **Session persistence** (decided in M2.3): the app saves the last-tuned station (by ID, not list position) and year to device storage on every tune. On next launch it restores the same station and year and seeks into the right offset, so the radio picks up close to where you left off.
 
+### Launch and splash
+- **Launch screen:** a solid background that follows the system appearance (white in light mode, black in dark), set by `UILaunchScreen` → `SplashBackground`, so there is no flash between launch and splash.
+- **Splash (in-app, `SplashView`):** the matching light or dark app icon (`SplashIcon`, 220 pt) centered horizontally and a little above the vertical center, with "LOADING" below it and a red dot that blinks on and off every second. It stays until the catalog has loaded (or failed) and has been shown for at least 1.5 s, then fades out over 0.3 s.
+- **First launch** (nothing saved) starts on the first station of the earliest year, on that station's band, so a fresh install never shows an empty dial.
+
 ### Now Playing (full screen, opened from station info or the mini-player)
 - Station artwork/logo, call sign, city, frequency.
 - Air date (shown with its precision, e.g. "Summer 1968" when only approximate) and DJ.
