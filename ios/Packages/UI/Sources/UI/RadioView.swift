@@ -143,7 +143,8 @@ public struct RadioView: View {
         YearStripView(
             years: vm.availableYears,
             selectedYear: $vm.selectedYear,
-            accentColor: accentColor
+            accentColor: accentColor,
+            stationYears: vm.yearsForCurrentStation
         ) { year in
             await vm.selectYear(year)
         }

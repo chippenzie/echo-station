@@ -95,6 +95,15 @@ public final class RadioViewModel {
         )).sorted()
     }
 
+    /// Years in which the currently tuned station has program content.
+    public var yearsForCurrentStation: Set<Int> {
+        guard let catalog, let id = currentStation?.id else { return [] }
+        let programTypes: Set<BroadcastType> = [.aircheck, .news, .specialEvent]
+        return Set(catalog.broadcasts
+            .filter { programTypes.contains($0.type) && $0.stationIds.contains(id) }
+            .compactMap { $0.airDate.flatMap { Int($0.prefix(4)) } })
+    }
+
     public var currentStation: Station? {
         let stations = stationsForCurrentYear
         guard currentStationIndex < stations.count else { return nil }
