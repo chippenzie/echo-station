@@ -232,13 +232,13 @@ public struct RadioView: View {
     private var mainControls: some View {
         MainControlsView(
             isPowered: vm.isPowered,
-            canGoPrev: vm.currentStationIndex < vm.stationsForCurrentYear.count - 1,
-            canGoNext: vm.currentStationIndex > 0,
+            canGoPrev: vm.currentStationIndex > 0,
+            canGoNext: vm.currentStationIndex < vm.stationsForCurrentYear.count - 1,
             accentColor: accentColor,
             volume: vm.volume,
-            onPrev: { Task { await vm.nextStation() } },
+            onPrev: { Task { await vm.previousStation() } },
             onPlay: { Task { await vm.togglePower() } },
-            onNext: { Task { await vm.previousStation() } },
+            onNext: { Task { await vm.nextStation() } },
             onVolumeChange: { vm.volume = $0 },
             onRandom: { Task { await vm.randomStation() } },
             onScan: { Task { await vm.toggleScan() } },
