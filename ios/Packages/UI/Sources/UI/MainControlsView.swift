@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - MainControlsView
 // Figma node 2003:7 — VOLUME knob (left) + SEEK/TRACK buttons (right)
@@ -16,6 +17,9 @@ struct MainControlsView: View {
     var onRandom: () -> Void
     var onScan: () -> Void
     let isScanning: Bool
+    var onSleep: () -> Void
+    let sleepLabel: String     // the duration set in Settings, e.g. "30 min"
+    let isSleepTimerRunning: Bool
 
     // Figma button palette
     private let cDimBg  = Color(red: 48/255,  green: 52/255,  blue: 49/255)   // #303431
@@ -111,6 +115,9 @@ struct MainControlsView: View {
                 scanButton
             }
             .padding(.top, 10)
+
+            sleepButton
+                .padding(.top, 7)
         }
     }
 
@@ -118,19 +125,45 @@ struct MainControlsView: View {
         Button(action: onScan) {
             Text("SCAN")
                 .font(.system(size: 9, weight: .bold, design: .monospaced))
-                .foregroundStyle(isScanning ? Color.black : EchoTheme.textPrimary)
+                .foregroundStyle(EchoTheme.textPrimary)
                 .frame(width: 83, height: 27)
                 .background(
                     RoundedRectangle(cornerRadius: 3)
-                        .fill(isScanning ? accentColor : EchoTheme.badgeBg)
+                        .fill(isScanning ? cPlayBg : EchoTheme.badgeBg)
                         .overlay(
                             RoundedRectangle(cornerRadius: 3)
-                                .strokeBorder(isScanning ? accentColor : EchoTheme.divider, lineWidth: 1)
+                                .strokeBorder(isScanning ? cPlayBdr : EchoTheme.divider, lineWidth: 1)
                         )
                 )
         }
         .buttonStyle(.plain)
         .animation(.easeInOut(duration: 0.15), value: isScanning)
+    }
+
+    // As wide as RANDOM + SCAN and the gap between them.
+    private var sleepButton: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            onSleep()
+        } label: {
+            Text("SLEEP \(sleepLabel.uppercased())")
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .foregroundStyle(EchoTheme.textPrimary.opacity(isPowered ? 1 : 0.3))
+                .frame(width: 176, height: 27)
+                .background(
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(isSleepTimerRunning ? cPlayBg : EchoTheme.badgeBg)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 3)
+                                .strokeBorder(isSleepTimerRunning ? cPlayBdr : EchoTheme.divider, lineWidth: 1)
+                        )
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!isPowered)
+        .animation(.easeInOut(duration: 0.15), value: isSleepTimerRunning)
+        .accessibilityLabel("Sleep timer, \(sleepLabel)")
+        .accessibilityValue(isSleepTimerRunning ? "On" : "Off")
     }
 
     private var randomButton: some View {

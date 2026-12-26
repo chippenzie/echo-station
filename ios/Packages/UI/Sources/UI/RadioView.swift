@@ -218,7 +218,8 @@ public struct RadioView: View {
             station: vm.currentStation,
             isPowered: vm.isPowered,
             nowPlaying: vm.nowPlaying,
-            playback: vm.playback
+            playback: vm.playback,
+            sleepMinutesRemaining: vm.sleepMinutesRemaining
         )
         .padding(.top, 0)
         .padding(.bottom, 12)
@@ -250,7 +251,10 @@ public struct RadioView: View {
             onVolumeChange: { vm.volume = $0 },
             onRandom: { Task { await vm.randomStation() } },
             onScan: { Task { await vm.toggleScan() } },
-            isScanning: vm.isScanning
+            isScanning: vm.isScanning,
+            onSleep: { vm.toggleSleepTimer() },
+            sleepLabel: vm.sleepTimerDuration.label,
+            isSleepTimerRunning: vm.isSleepTimerRunning
         )
     }
 }

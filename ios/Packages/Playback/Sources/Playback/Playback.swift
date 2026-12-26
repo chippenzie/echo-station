@@ -27,9 +27,14 @@ public final class PlaybackController {
     public let broadcast: Broadcast
 
     /// Output volume (0–1). Set before the stream starts to begin silent.
-    public var volume: Float {
-        get { player.volume }
-        set { player.volume = newValue }
+    public var volume: Float = 1 {
+        didSet { applyVolume() }
+    }
+
+    /// Multiplier on top of `volume` (0–1). Lets the sleep timer fade the audio without
+    /// disturbing a crossfade that is driving `volume` at the same time.
+    public var gain: Float = 1 {
+        didSet { applyVolume() }
     }
 
     /// Called once on the main actor the first time state becomes .playing.
@@ -105,6 +110,10 @@ public final class PlaybackController {
     }
 
     // MARK: Private helpers
+
+    private func applyVolume() {
+        player.volume = volume * gain
+    }
 
     private func observeStatus(item: AVPlayerItem, startSec: Int) {
         statusObservation = item.observe(\.status, options: [.initial, .new]) { item, _ in

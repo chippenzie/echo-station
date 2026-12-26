@@ -51,7 +51,7 @@ Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and 
 
 **Built so far (CHI-2):** a custom text tab bar (Figma 2003:9); the active tab is underlined in the decade accent color. Library is a blank screen for now. Audio keeps playing when you switch tabs.
 
-**Built so far (CHI-3):** the Settings tab, with every section below. It has no Figma frame; its styling follows the Radio screen (Figma 2003:2). The sleep timer duration is saved, but nothing uses it until the timer itself is built (CHI-7).
+**Built so far (CHI-3):** the Settings tab, with every section below. It has no Figma frame; its styling follows the Radio screen (Figma 2003:2). The sleep timer duration is used by the SLEEP button on the Radio tab.
 
 ### Radio tab (live mode)
 ```
@@ -74,6 +74,7 @@ Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and 
 - **LCD display panel** (decided in M2 UI work, sits between year strip and dial): a physical sage-green LCD in a dark bezel showing:
   - Band label ("FM 1" / "AM") + "STEREO  •  LOC" when a station is tuned
   - Frequency of the selected station (large monospaced numerals) + unit
+  - **Moon + minutes left** (e.g. ☾ 28) in the status row, only while the sleep timer is running. Status only; it is not tappable
   - Station call sign and city
   - "NOW PLAYING" label (always shown; keeps panel height stable across power states)
   - **Air date** + DJ name + animated VU bars when powered and playing (e.g. "May 25, 1968 — Real Don Steele"). The stream title is no longer shown anywhere in the app; see the air-date rule below
@@ -96,7 +97,8 @@ Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and 
   - **PLAY button** (center): toggles power. Visually dims when off (matching the disabled prev/next style) but remains tappable at all times.
   - **Prev/next buttons**: previous/next station.
   - **RANDOM button**: tunes to a random station from the full catalog across all years; automatically switches the year strip and band filter to match the selected station.
-  - **SCAN button**: activates scan mode (see below); button fills with the decade accent color while scanning.
+  - **SLEEP button** (below RANDOM and SCAN, as wide as both): labeled with the duration from Settings, e.g. "SLEEP 30 MIN". Tap to start the sleep timer, tap again to stop it; uses the PLAY button's lit colors while running. Medium haptic on each tap. Dimmed and disabled while the radio is off.
+  - **SCAN button**: activates scan mode (see below); button uses the PLAY button's lit colors while scanning.
 - **Scan mode (implemented in M2 via dedicated SCAN button):** when SCAN is active, the app steps through stations automatically — AM stations in ascending frequency order, then FM stations in ascending frequency order, within each year; then advances to the next year. Each station plays for a user-configurable dwell time (default 10 s). Pressing SCAN again stops scanning and stays on the current station. Years with no AM or FM stations are skipped.
 - **Preset buttons (Figma 2003:8, implemented in M2):** a row of 6 numbered buttons below the main controls. Each button saves a station + year pair.
   - **Save:** hold a button for 2 seconds while the radio is on. The pilot light blinks 3 times to confirm. The button border and pilot light take on the accent color of the saved station's year (not the currently browsed year).
@@ -151,7 +153,7 @@ The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play
   - Reorder by drag; the new order is saved as soon as the drag finishes.
   - Each preset can be cleared. Presets are not set here; that happens on the Radio tab.
   - Presets also appear as one-tap buttons in CarPlay.
-- **Sleep timer:** a duration setting with options 15 / 30 / 45 / 60 / 90 min (default 30). Tapping the moon button on Now Playing starts the timer with this duration; tapping it again while the timer is running stops the timer. Audio fades out over the final minute, then stops. The timer is only started manually; it does not start on its own when the app is backgrounded.
+- **Sleep timer:** a duration setting with options 15 / 30 / 45 / 60 / 90 min (default 30). Tapping the SLEEP button on the Radio tab starts the timer with this duration; tapping it again while the timer is running stops the timer. Changing the duration in Settings applies the next time the timer starts. Audio fades out over the final minute, then the radio turns off (which also stops scan). Turning the radio off stops the timer. The timer is only started manually; it does not start on its own when the app is backgrounded.
 - **Scan time:** how long scan stays on a station before moving to the next. Options: 10 sec / 30 sec / 1 min / 5 min / 10 min / 30 min (default 10 sec). A change during a scan applies to the station that is playing.
 - **Support:** two external links.
   - **Support archive.org:** opens the Internet Archive's [donation page](https://archive.org/donate).
@@ -455,7 +457,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - ✓ **M2.2 DONE:** `NowPlayingResolver`, schedule-driven seek, `BundledScheduleRepository` with `Bundle.module` resources.
 - ✓ **M2.3 DONE:** Radio tab: year strip, tuning scale, needle, tune knob, seek buttons (with three-phase static crossfade), ON/OFF power button, now-playing info, session persistence, prev/next disabled when one station.
 - ✓ **M2 UI (ongoing):** LCD display panel (physical sage-green bezel, fixed palette, stable height across power states); fixed continuous frequency scale dial (FM 88–108 MHz / AM 520–1700 kHz) with red bar at real station frequency, tap-to-tune; band filter button cycles FM ↔ AM only.
-- ✓ **Main controls bar (Figma 2003:7):** VOLUME knob (interactive drag, 0–1 range, persists); PLAY button (on/off visual state, always tappable); prev/next; RANDOM (cross-year, auto-switches year and band); SCAN (dedicated toggle button, fills with accent color when active).
+- ✓ **Main controls bar (Figma 2003:7):** VOLUME knob (interactive drag, 0–1 range, persists); PLAY button (on/off visual state, always tappable); prev/next; RANDOM (cross-year, auto-switches year and band); SCAN (dedicated toggle button, uses the PLAY button's lit colors when active).
 - ✓ **Scan mode:** AM → FM within each year, year-by-year; 10 s dwell (user-configurable); cancellable via SCAN button.
 - ✓ **Preset buttons (Figma 2003:8):** 6 slots; hold 2 s to save (blinks 3×); tap to recall; hold 2 s when radio off to erase; per-preset year accent color; radio-off tap = no-op.
 - ✓ **Preset persistence:** saved to `UserDefaults` as `stationId:year`; restored on launch.

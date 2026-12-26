@@ -34,7 +34,7 @@ public final class RadioViewModel {
     public var volume: Float = 0.7 {
         didSet {
             playback?.volume = volume
-            staticNoise.masterVolume = volume
+            staticNoise.masterVolume = volume * sleepGain
         }
     }
 
@@ -61,9 +61,21 @@ public final class RadioViewModel {
         didSet { UserDefaults.standard.set(sleepTimerDuration.rawValue, forKey: DefaultsKey.sleepTimerMinutes) }
     }
 
+    /// Whole minutes left on the sleep timer, rounded up; nil while it is not running.
+    public private(set) var sleepMinutesRemaining: Int?
+    public var isSleepTimerRunning: Bool { sleepMinutesRemaining != nil }
+
     private var catalog: CatalogDocument?
     private let staticNoise = StaticNoisePlayer()
     @ObservationIgnored private var scanTask: Task<Void, Never>?
+    @ObservationIgnored private var sleepTask: Task<Void, Never>?
+    /// Drops from 1 to 0 over the sleep timer's final minute.
+    @ObservationIgnored private var sleepGain: Float = 1 {
+        didSet {
+            playback?.gain = sleepGain
+            staticNoise.masterVolume = volume * sleepGain
+        }
+    }
     @ObservationIgnored private var loadStarted = false
     // Incremented on every tune; lets concurrent tuneCrossfade calls detect they've been superseded.
     private var tuneGeneration = 0
@@ -406,9 +418,7 @@ public final class RadioViewModel {
 
     public func toggleScan() async {
         if isScanning {
-            scanTask?.cancel()
-            scanTask = nil
-            isScanning = false
+            stopScan()
             return
         }
         if !isPowered { isPowered = true }
@@ -417,6 +427,12 @@ public final class RadioViewModel {
             await self?.runScan()
             await MainActor.run { self?.isScanning = false }
         }
+    }
+
+    private func stopScan() {
+        scanTask?.cancel()
+        scanTask = nil
+        isScanning = false
     }
 
     private func runScan() async {
@@ -493,10 +509,7 @@ public final class RadioViewModel {
 
     public func togglePower() async {
         if isPowered {
-            // Cancel any loading stream so it cannot start playing after power-off.
-            playback?.cancel()
-            playback = nil
-            isPowered = false
+            powerOff()
         } else {
             isPowered = true
             guard let playback,
@@ -520,6 +533,65 @@ public final class RadioViewModel {
         updateNowPlaying()
     }
 
+    private func powerOff() {
+        // Stop scan first: its next station would otherwise start playing with the radio off.
+        stopScan()
+        // Cancel any loading stream so it cannot start playing after power-off.
+        playback?.cancel()
+        playback = nil
+        isPowered = false
+        stopSleepTimer()
+    }
+
+    // MARK: Sleep timer
+
+    /// Starts the timer with the duration from Settings, or stops it if it is running.
+    public func toggleSleepTimer() {
+        if isSleepTimerRunning {
+            stopSleepTimer()
+        } else if isPowered {
+            startSleepTimer(for: sleepTimerDuration.duration)
+        }
+    }
+
+    func startSleepTimer(for duration: Duration) {
+        stopSleepTimer()
+        // ContinuousClock keeps counting while the device sleeps.
+        let end = ContinuousClock.now + duration
+        sleepMinutesRemaining = SleepCountdown.minutes(remaining: duration)
+        sleepTask = Task { [weak self] in
+            while !Task.isCancelled {
+                let remaining = end - ContinuousClock.now
+                guard let self else { return }
+                guard remaining > .zero else {
+                    self.powerOff()
+                    self.updateNowPlaying()
+                    return
+                }
+                self.updateSleepCountdown(remaining: remaining)
+                // Small steps during the fade so the volume drops smoothly.
+                let step: Duration = remaining > SleepCountdown.fadeDuration ? .seconds(1) : .milliseconds(100)
+                try? await Task.sleep(for: min(remaining, step))
+            }
+        }
+    }
+
+    private func updateSleepCountdown(remaining: Duration) {
+        // Only write on change, so the screen isn't redrawn on every tick.
+        let minutes = SleepCountdown.minutes(remaining: remaining)
+        if minutes != sleepMinutesRemaining { sleepMinutesRemaining = minutes }
+        let gain = SleepCountdown.gain(remaining: remaining)
+        if gain != sleepGain { sleepGain = gain }
+    }
+
+    /// Stops the timer and undoes any fade in progress.
+    private func stopSleepTimer() {
+        sleepTask?.cancel()
+        sleepTask = nil
+        sleepMinutesRemaining = nil
+        sleepGain = 1
+    }
+
     // MARK: Tuning — instant (initial load, no crossfade)
 
     private func tuneInstant() async {
@@ -539,6 +611,7 @@ public final class RadioViewModel {
         guard let broadcast = result.broadcast else { return }
         let ctrl = PlaybackController(broadcast: broadcast, offsetSec: result.offsetSec)
         ctrl.volume = volume
+        ctrl.gain = sleepGain
         ctrl.onFinished = { [weak self] in Task { await self?.nextStation() } }
         playback = ctrl
         updateNowPlaying()
@@ -577,6 +650,12 @@ public final class RadioViewModel {
 
         playback = nil
 
+        // Powered off during the fade: don't start the new stream.
+        guard isPowered else {
+            staticNoise.volume = 0
+            return
+        }
+
         // Resolve the new station
         guard let catalog, let station = currentStation,
               let tz = TimeZone(identifier: station.timeZone),
@@ -606,6 +685,7 @@ public final class RadioViewModel {
         // Phase 2: start new stream silently; static holds while it loads (typically 1.5–4 s).
         let newPlayback = PlaybackController(broadcast: broadcast, offsetSec: result.offsetSec)
         newPlayback.volume = 0
+        newPlayback.gain = sleepGain
         newPlayback.onFinished = { [weak self] in Task { await self?.nextStation() } }
         playback = newPlayback
 

@@ -24,6 +24,8 @@ struct LCDDisplayView: View {
     let isPowered: Bool
     let nowPlaying: NowPlayingResult?
     let playback: PlaybackController?
+    /// Minutes left on the sleep timer; nil hides the moon.
+    let sleepMinutesRemaining: Int?
 
     var body: some View {
         // Content drives the height; layers fill behind via background chaining
@@ -70,6 +72,18 @@ struct LCDDisplayView: View {
                     .foregroundStyle(Color.lcdPrimary)
                     .kerning(1)
                 Spacer()
+                if let sleepMinutesRemaining {
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Image(systemName: "moon.fill")
+                            .font(.system(size: 10, weight: .bold))
+                        Text("\(sleepMinutesRemaining)")
+                            .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    }
+                    .foregroundStyle(Color.lcdPrimary)
+                    .padding(.trailing, 8)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Sleep timer, \(sleepMinutesRemaining) min left")
+                }
                 if station != nil {
                     Text(bandFilter == .am ? "LOC" : "STEREO  •  LOC")
                         .font(.system(size: 9, weight: .bold, design: .monospaced))

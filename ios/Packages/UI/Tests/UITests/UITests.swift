@@ -3,7 +3,8 @@ import Testing
 
 @Suite struct SettingsOptionsTests {
     @Test func sleepTimerOptionsMatchSpec() {
-        #expect(SleepTimerDuration.allCases.map(\.label) == ["15 min", "30 min", "45 min", "60 min", "90 min"])
+        // Debug builds add a 1 min option for testing.
+        #expect(SleepTimerDuration.allCases.map(\.label).filter { $0 != "1 min" } == ["15 min", "30 min", "45 min", "60 min", "90 min"])
         #expect(SleepTimerDuration.defaultValue.label == "30 min")
         #expect(SleepTimerDuration.ninetyMinutes.duration == .seconds(5400))
     }
@@ -35,5 +36,54 @@ import Testing
         let after = PresetSlot.slots(for: [wabc, nil, kya])
         #expect(before[0].id == after[2].id)
         #expect(before[1].id == after[0].id)
+    }
+}
+
+@Suite struct SleepCountdownTests {
+    @Test func minutesRoundUp() {
+        #expect(SleepCountdown.minutes(remaining: .seconds(1800)) == 30)
+        #expect(SleepCountdown.minutes(remaining: .seconds(1799)) == 30)
+        #expect(SleepCountdown.minutes(remaining: .seconds(60)) == 1)
+        #expect(SleepCountdown.minutes(remaining: .seconds(1)) == 1)
+        #expect(SleepCountdown.minutes(remaining: .seconds(-5)) == 0)
+    }
+
+    @Test func fadesOnlyInFinalMinute() {
+        #expect(SleepCountdown.gain(remaining: .seconds(600)) == 1)
+        #expect(SleepCountdown.gain(remaining: .seconds(60)) == 1)
+        #expect(SleepCountdown.gain(remaining: .seconds(30)) == 0.5)
+        #expect(SleepCountdown.gain(remaining: .seconds(-1)) == 0)
+    }
+}
+
+@MainActor
+@Suite struct SleepTimerTests {
+    @Test func firstTapStartsAndSecondTapStops() {
+        let vm = RadioViewModel()
+        #expect(!vm.isSleepTimerRunning)
+        vm.toggleSleepTimer()
+        #expect(vm.sleepMinutesRemaining == vm.sleepTimerDuration.rawValue)
+        vm.toggleSleepTimer()
+        #expect(vm.sleepMinutesRemaining == nil)
+        #expect(vm.isPowered)
+    }
+
+    @Test func turnsRadioOffWhenTimeRunsOut() async throws {
+        let vm = RadioViewModel()
+        vm.startSleepTimer(for: .milliseconds(50))
+        for _ in 0..<100 where vm.isPowered {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(!vm.isPowered)
+        #expect(!vm.isSleepTimerRunning)
+    }
+
+    @Test func powerOffStopsTimerAndTimerNeedsPower() async {
+        let vm = RadioViewModel()
+        vm.toggleSleepTimer()
+        await vm.togglePower()
+        #expect(!vm.isSleepTimerRunning)
+        vm.toggleSleepTimer()
+        #expect(!vm.isSleepTimerRunning)
     }
 }
