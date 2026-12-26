@@ -147,7 +147,9 @@ The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play
   - Presets also appear as one-tap buttons in CarPlay.
 - **Sleep timer:** a duration setting with options 15 / 30 / 45 / 60 / 90 min (default 30). Tapping the moon button on Now Playing starts the timer with this duration; tapping it again while the timer is running stops the timer. Audio fades out over the final minute, then stops. The timer is only started manually; it does not start on its own when the app is backgrounded.
 - **Scan time:** how long scan stays on a station before moving to the next. Options: 10 sec / 30 sec / 1 min / 5 min / 10 min / 30 min (default 10 sec).
-- **Support EchoStation:** tip jar.
+- **Support:** two external links.
+  - **Support archive.org:** opens the Internet Archive's [donation page](https://archive.org/donate).
+  - **Support EchoStation:** opens an external link (TBD).
 - **About:** credits, Internet Archive attribution, takedown contact, catalog version.
 
 ## 4c. CarPlay
@@ -403,7 +405,7 @@ spec.md
 GitHub Actions: Linux job for `/pipeline` (lint, typecheck, Vitest, schema validation); macOS job for `/ios` (build + unit tests + lookup conformance); a scheduled nightly link check of audio URLs.
 
 ## 10b. Public release
-**Business model:** free, no ads, with an optional tip jar (consumable in-app purchases). Have the lawyer confirm that tips are compatible with the Internet Archive's noncommercial-use terms.
+**Business model:** free, no ads, with two optional support links in Settings: one to the Internet Archive's donation page and one to support EchoStation (external link, TBD). Have the lawyer confirm that support links are compatible with the Internet Archive's noncommercial-use terms.
 
 **Rights plan: legal review gate + talk-heavy content first**
 - **Gate:** no public App Store release until a lawyer has reviewed music rights, Internet Archive terms and App Store Guideline 5.2.3. Until then, distribution is personal and TestFlight only.
@@ -480,7 +482,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - App switches from the bundled catalog to the published catalog (manifest + cache). Nightly link check in CI.
 
 ### M6 · Rest of v1 → TestFlight #2 (~30–40 h)
-- Library tab, full Now Playing, Settings (presets, sleep timer, scan time, tip jar, about), 3-step intro, accessibility pass. (App icon is already done.)
+- Library tab, full Now Playing, Settings (presets, sleep timer, scan time, support links, about), 3-step intro, accessibility pass. (App icon is already done.)
 - **TestFlight #2:** full v1 feature set, personal catalog.
 
 ### M7 · Public release track (time depends on legal review)
