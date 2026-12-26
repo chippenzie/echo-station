@@ -133,7 +133,9 @@ Two sections, top to bottom:
 - **Original Air Date:** shown at the precision we know, e.g. "December 22, 1965", "February 1968" or "1973". Left out if the recording is undated.
 - **File name:** the name of the audio file on archive.org.
 - **View on archive.org:** opens the stream's Internet Archive item page (`sourcePage`).
-- **Report:** report the stream as broken or as a copyright issue. This is the way for listeners and rights holders to raise a copyright concern. The button is a placeholder for now and does nothing.
+- **Report:** opens the "Report a stream" modal. This is the way for listeners and rights holders to raise a copyright concern.
+
+**Report a stream (modal):** shows the stream's name, a reason dropdown (Copyright Issue, Dead Stream, Other; required), an optional comments box, and Cancel and Send buttons. Send opens the iOS mail sheet with an email to chip.harlan+echostation@gmail.com already filled in with the stream's details, the reason and the comments; the listener confirms the send there. The app has no server, so it cannot send the email by itself. Without Apple Mail it opens the default mail app, and with no mail app it offers to copy the report. The modal stays on the same stream if the radio changes station.
 
 The dropdown closes when the stream changes.
 

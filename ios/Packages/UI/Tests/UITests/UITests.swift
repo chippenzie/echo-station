@@ -118,3 +118,39 @@ import Testing
         #expect(RadioViewModel().nowPlayingStream == nil)
     }
 }
+
+@Suite struct StreamReportTests {
+    private func report(comments: String) async throws -> StreamReport {
+        let catalog = try await BundledCatalogRepository().loadCatalog()
+        let broadcast = try #require(catalog.broadcasts.first { $0.id == "kya-1967-09-22-p1" })
+        let station = try #require(catalog.stations.first { $0.id == "kya" })
+        return StreamReport(stream: StationStream(year: 1967, station: station, broadcast: broadcast),
+                            reason: .deadStream, comments: comments, catalogVersion: 3)
+    }
+
+    @Test func reasonsMatchSpec() {
+        #expect(ReportReason.allCases.map(\.rawValue) == ["Copyright Issue", "Dead Stream", "Other"])
+    }
+
+    @Test func emailHasTheReportAndTheStream() async throws {
+        let report = try await report(comments: "  Silent after 5 min\n")
+        #expect(report.subject == "EchoStation report: Dead Stream (KYA 1967)")
+        for text in ["Reason: Dead Stream", "Comments:\nSilent after 5 min\n", "Station: KYA",
+                     "Location: San Francisco, CA", "File: KYA San Francisco 09-22-67 (1).mp3",
+                     "https://archive.org/details/KYA_San_Francisco_09-22-67",
+                     "Broadcast ID: kya-1967-09-22-p1", "Catalog version: 3"] {
+            #expect(report.body.contains(text))
+        }
+        #expect(try await self.report(comments: " ").body.contains("Comments:\nNone"))
+    }
+
+    @Test func mailtoLinkKeepsSpecialCharacters() async throws {
+        let report = try await report(comments: "A+B & C? 100%")
+        let url = try #require(report.mailtoURL)
+        let parts = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        #expect(parts.path == "chip.harlan+echostation@gmail.com")
+        #expect(parts.queryItems?.count == 2)
+        #expect(parts.queryItems?.last?.value?.contains("A+B & C? 100%") == true)
+        #expect(!url.absoluteString.contains("+"))
+    }
+}

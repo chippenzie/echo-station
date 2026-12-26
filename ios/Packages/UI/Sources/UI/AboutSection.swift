@@ -22,7 +22,7 @@ struct AboutSection: View {
                 }
 
                 entry("Takedown contact") {
-                    Text("If you hold the rights to a recording and want it removed, open the Library tab, choose \"Report a stream\", and select the copyright option. Tell us which broadcast it is and describe your concern. You can also email [chip.harlan@gmail.com](mailto:chip.harlan@gmail.com) with the same details.")
+                    Text("If you hold the rights to a recording and want it removed, open the Library tab, choose \"Report a stream\", and select the copyright option. Tell us which broadcast it is and describe your concern. You can also email [chip.harlan+echostation@gmail.com](mailto:chip.harlan%2Bechostation@gmail.com) with the same details.")
                     Text("Reported recordings are removed from the catalog in a catalog update.")
                 }
 

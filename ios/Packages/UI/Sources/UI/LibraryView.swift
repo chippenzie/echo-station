@@ -5,6 +5,8 @@ import SwiftUI
 /// The Library tab (spec §4b): what's playing now, then the station browser (not built yet).
 struct LibraryView: View {
     private let vm = RadioViewModel.shared
+    /// The stream being reported. Held here, so the modal stays open if the radio moves on.
+    @State private var reportedStream: StationStream?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -13,8 +15,7 @@ struct LibraryView: View {
             List {
                 if let stream = vm.nowPlayingStream {
                     Section {
-                        // TODO: Open the report flow.
-                        StationStreamRow(stream: stream, onReport: {})
+                        StationStreamRow(stream: stream, onReport: { reportedStream = stream })
                             // A new stream starts closed, so its details never swap under a tap.
                             .id(stream.id)
                             .settingsRow()
@@ -30,5 +31,8 @@ struct LibraryView: View {
         .tint(EchoTheme.backlight(for: vm.selectedYear))
         // The faceplate is always dark, so the system controls on it have to be too.
         .environment(\.colorScheme, .dark)
+        .sheet(item: $reportedStream) { stream in
+            ReportView(stream: stream, catalogVersion: vm.catalogVersion)
+        }
     }
 }
