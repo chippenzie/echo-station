@@ -144,7 +144,7 @@ The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play
   - Reorder by drag; the new order is saved as soon as the drag finishes.
   - Each preset can be cleared. Presets are not set here; that happens on the Radio tab.
   - Presets also appear as one-tap buttons in CarPlay.
-- **Sleep timer:** a duration setting with options 15 / 30 / 45 / 60 / 90 min (default 30). Tapping the moon button on Now Playing starts the timer with this duration. Audio fades out over the final minute, then stops. The timer is only started manually; it does not start on its own when the app is backgrounded.
+- **Sleep timer:** a duration setting with options 15 / 30 / 45 / 60 / 90 min (default 30). Tapping the moon button on Now Playing starts the timer with this duration; tapping it again while the timer is running stops the timer. Audio fades out over the final minute, then stops. The timer is only started manually; it does not start on its own when the app is backgrounded.
 - **Tuning static:** volume slider and an off switch. *(Assumed.)*
 - **Support EchoStation:** tip jar.
 - **Analytics:** on/off (default on, anonymous). *(Assumed.)*
