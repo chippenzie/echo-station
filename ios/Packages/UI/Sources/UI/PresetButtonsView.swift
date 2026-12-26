@@ -43,7 +43,7 @@ struct PresetButtonsView: View {
                     }
                 }
                 .padding(.top, 8)
-                .padding(.bottom, 20)
+                .padding(.bottom, 12)
             }
             .padding(.horizontal, 24)
         }
