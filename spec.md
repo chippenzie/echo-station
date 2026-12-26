@@ -5,7 +5,7 @@
 ## 1. Overview
 A native iOS app (with CarPlay) that plays archived radio broadcasts from the 1960s and 1970s.
 Listeners either "tune in" to a station as if it were live, or browse and play individual broadcasts on demand.
-Android (native) follows later.
+Android is future work (see `future-work.md`).
 
 ## 2. Goals and non-goals
 **Goals**
@@ -16,7 +16,7 @@ Android (native) follows later.
 **Non-goals (v1)**
 - Hosting or uploading our own audio (content comes from public archives).
 - Social features.
-- Android (planned later, so the shared parts must stay platform-neutral).
+- Android (future work, see `future-work.md`; the shared parts must stay platform-neutral).
 
 ## 3. Users and audience
 - Phase 1: personal use and portfolio piece.
@@ -24,11 +24,11 @@ Android (native) follows later.
 
 ## 4. v1 feature set
 - Live mode dial and library mode (below).
-- Favorites (stations and station+year presets), stored on device (iCloud sync later).
+- Presets (six station + year slots), stored on device (iCloud sync later).
 - Now-playing details: station, air date, DJ, source attribution.
-- Sleep timer, plus an alarm-clock radio that wakes you to a chosen station and year.
+- Sleep timer. (The alarm-clock radio is deferred; see `future-work.md`.)
 - Lock screen and CarPlay controls.
-- **Deferred:** offline downloads (would mean storing audio on device).
+- Deferred features are listed in `future-work.md`.
 
 **UI direction:** a retro tuner dial for live mode (station dial plus year dial, static between stations); clean modern lists for the library and for CarPlay.
 
@@ -39,7 +39,7 @@ Android (native) follows later.
 - **Clock-mirrored with loop fallback:** at 6:49pm on a Tuesday, the station plays material that aired around a Tuesday evening in that station's era. When the archive has no match for that time slot, it fills from the station's general loop.
 - No skipping or seeking within a broadcast in live mode (seek buttons change stations; see §4b).
 - **Shared timeline for free:** schedules are precomputed by the pipeline and keyed to the local clock. Everyone tuned to the same station and year in the same time zone hears the same moment, with no streaming server.
-- **Breaks are switched off for now (decided Dec 2026):** the schedules still contain jingle/commercial/static entries, but the client skips them. Tuning in during a break plays the *next program from its start*, so every stream you hear is a real aircheck. Stitching ads and jingles back in is deferred (see §9.2 and §12).
+- **Breaks are switched off for now (decided Dec 2026):** the schedules still contain jingle/commercial/static entries, but the client skips them. Tuning in during a break plays the *next program from its start*, so every stream you hear is a real aircheck. Stitching ads and jingles back in is deferred (see `future-work.md`).
 
 ### 4.2 Library mode (on demand)
 - Browse and search broadcasts by station, year, city, DJ and type.
@@ -47,9 +47,9 @@ Android (native) follows later.
 
 ## 4b. Screens (iPhone)
 ### Navigation
-Tab bar: **Radio · Library · Settings**. Favorites live in the Settings tab. There is no mini-player.
+Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and reordered or cleared in the Settings tab. There is no mini-player.
 
-**Built so far (CHI-2):** a custom text tab bar (Figma 2003:9); the active tab is underlined in the decade accent color. Library and Settings are blank screens for now. Favorites are not built yet. Audio keeps playing when you switch tabs.
+**Built so far (CHI-2):** a custom text tab bar (Figma 2003:9); the active tab is underlined in the decade accent color. Library and Settings are blank screens for now. The Presets section in Settings is not built yet. Audio keeps playing when you switch tabs.
 
 ### Radio tab (live mode)
 ```
@@ -122,6 +122,7 @@ Tab bar: **Radio · Library · Settings**. Favorites live in the Settings tab. T
 
 ### Library tab
 Sections, top to bottom, with search at the top (station, DJ, city, year):
+- **Now playing:** the stream currently playing, listed with options to report it as broken or as a copyright issue.
 - **Featured:** a handful of hand-picked broadcasts (flag set in the review UI).
 - **By station:** station list → years → broadcasts.
 - **By year:** 1960–1979 → broadcasts.
@@ -139,17 +140,16 @@ A 3-step intro (skippable), then the dial:
 The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play ready.
 
 ### Settings tab
-- **Favorites:**
-  - Two kinds:
-    - **Presets** (station + year, e.g. "KYA 1968") tune live mode to exactly that.
-    - **Stations** (any year) tune to the station in the currently selected year, or its nearest year with material.
-  - Added from the heart on the Radio tab and Now Playing (choose "this station" or "this station in 1968"). Reorder by drag; swipe to delete.
+- **Presets:**
+  - The six preset slots (station + year, e.g. "KYA 1968"), each showing what is currently saved in it, or empty if nothing is.
+  - Reorder by drag; the new order is saved as soon as the drag finishes.
+  - Each preset can be cleared. Presets are not set here; that happens on the Radio tab.
   - Presets also appear as one-tap buttons in CarPlay.
-- **Alarm:** create and edit alarms. Each has a time, repeat days and a source (a preset, or a station + year). Built on AlarmKit (§9).
-- **Sleep timer:** also reachable from a moon button on Now Playing. Options: 15 / 30 / 45 / 60 / 90 min. Audio fades out over the final minute, then stops.
-- **Tuning static:** volume slider and an off switch. *(Assumed.)*
-- **Support EchoStation:** tip jar.
-- **Analytics:** on/off (default on, anonymous). *(Assumed.)*
+- **Sleep timer:** a duration setting with options 15 / 30 / 45 / 60 / 90 min (default 30). Tapping the moon button on Now Playing starts the timer with this duration; tapping it again while the timer is running stops the timer. Audio fades out over the final minute, then stops. The timer is only started manually; it does not start on its own when the app is backgrounded.
+- **Scan time:** how long scan stays on a station before moving to the next. Options: 10 sec / 30 sec / 1 min / 5 min / 10 min / 30 min (default 10 sec).
+- **Support:** two external links.
+  - **Support archive.org:** opens the Internet Archive's [donation page](https://archive.org/donate).
+  - **Support EchoStation:** opens [buymeacoffee.com/chippenzie](https://buymeacoffee.com/chippenzie).
 - **About:** credits, Internet Archive attribution, takedown contact, catalog version.
 
 ## 4c. CarPlay
@@ -162,7 +162,7 @@ Built from CarPlay audio templates (`CPTabBarTemplate`, `CPListTemplate`, `CPNow
 - **Now Playing:** the standard template; the up-next and album/artist buttons are disabled. Next/previous step through stations in the current year, matching the phone (they wrap).
 - All three tabs rebuild when the station, year, power, presets, load state or available years change (`withObservationTracking` re-armed after every change; the tracking block must read every property the lists depend on, or tabs go stale).
 
-**Planned, not built:** a Favorites tab with "station, any year" favorites (needs the Favorites feature, M6); a "Stations · 1968" style tab title; skipping the static effect in the car (currently CarPlay uses the same static crossfade as the phone).
+**Planned, not built:** see `future-work.md`.
 
 ## 4d. Art direction
 **Direction: 70s hi-fi receiver.** Think of a high-end stereo receiver from the mid-70s: a brushed-silver faceplate, a long black-glass dial window with a backlit frequency scale, a white needle, and heavy machined knobs.
@@ -231,8 +231,8 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 ## 6. Platforms
 - iOS first, native (Swift/SwiftUI), **minimum iOS 26**, with CarPlay audio app support.
 - **iPhone only** (`TARGETED_DEVICE_FAMILY = 1`; there is no iPad layout, and an iPad target would force all four orientations for App Store Connect). On an iPad it runs in compatibility mode.
-- **iPhone is portrait-only** (`UISupportedInterfaceOrientations` in `Info.plist`). The Figma landscape frame (node 2008-2) is a different arrangement (LCD and tuning rail on the left, volume and transport on the right, presets across the bottom), not a rotation of the portrait layout, so landscape is deferred as its own project.
-- Android later, native (Kotlin). Scheduling happens in the pipeline (later the API), so clients only look up precomputed schedules and both platforms behave identically by construction.
+- **iPhone is portrait-only** (`UISupportedInterfaceOrientations` in `Info.plist`). Landscape is deferred (see `future-work.md`).
+- Android is future work (see `future-work.md`). Scheduling happens in the pipeline (later the API), so clients only look up precomputed schedules and both platforms behave identically by construction.
 
 ## 7. Architecture
 ### 7.1 v1: static catalog, no server
@@ -244,15 +244,14 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 - **Clients:** fetch the manifest on launch, download the catalog when the version changes, fetch schedules for the station/year being played (cached), and look up what's on now. No scheduling logic on device.
 - **Audio:** always streamed straight from the archive's URLs. We never host, proxy or transcode audio. *(Spike 1 confirmed: archive.org returns HTTP 206 Partial Content on all tested files, so `AVPlayer` can seek to any byte offset directly. Time-to-audio from a cold seek is 1.5–4.0 s. No proxy or server-side caching is needed.)*
 
-### 7.2 Later: small API backend
-- Expected move once the catalog grows or search, sync or accounts are needed (e.g. serverless API + Postgres).
+### 7.2 API backend (deferred)
+- The move to an API backend is future work (see `future-work.md`).
 - **Design rule for v1:** clients reach the catalog only through a `CatalogRepository` interface, and the JSON uses the same shapes the API will return. Moving from the CDN to the API then changes one implementation, not the app.
 
 ### 7.3 iOS client (proposed)
 - Swift + SwiftUI, AVFoundation (`AVPlayer`/`AVQueuePlayer`) for streaming, `MPNowPlayingInfoCenter` + `MPRemoteCommandCenter` for the lock screen.
 - CarPlay via the CarPlay audio app templates (`CPListTemplate`, `CPNowPlayingTemplate`).
 - Local persistence for the cached catalog and favorites (SwiftData).
-- Alarm clock radio via AlarmKit (iOS 26).
 - Modules: `Catalog` (repository + cache, incl. schedules), `NowPlayingResolver` (schedule lookup), `Playback`, `UI`, `CarPlay`.
 
 **Implemented in M2 (Swift package decisions):**
@@ -265,7 +264,7 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 - **Static volume model:** `StaticNoisePlayer` has a `volume` (the crossfade envelope) and a `masterVolume` (the user's dial); the output level is their product, so the static follows the volume knob.
 - **Air-date formatting** lives in the `Catalog` package (`Broadcast.airDateDisplay` / `displayLabel`, UTC Gregorian `DateFormatter`, localized month names) with 5 unit tests, so the phone, lock screen and CarPlay can share it.
 - **Resolver break handling:** `NowPlayingResolver(schedule:catalog:includeBreaks:)` defaults to `includeBreaks: false` (see §9.2). Pass `true` for the raw schedule.
-- **Privacy manifest:** `PrivacyInfo.xcprivacy` is bundled: no tracking, no tracking domains, no collected data types, and the `UserDefaults` required-reason API declared with reason `CA92.1`. Update it if analytics (§10b) or any new tracked API is added.
+- **Privacy manifest:** `PrivacyInfo.xcprivacy` is bundled: no tracking, no tracking domains, no collected data types, and the `UserDefaults` required-reason API declared with reason `CA92.1`. Update it if any new tracked API or data collection is added.
 
 ## 7a. Pipeline: what the source metadata looks like
 From a sample of KYA, KFRC, KGO and KCBS items on the Internet Archive (Dec 2026):
@@ -380,11 +379,11 @@ nowPlaying(schedule, listenerLocalDateTime) -> (entry, offsetSec, upNext[])
 - `weekIndex = isoWeek(now) mod rotationWeeks`; `t = seconds since Monday 00:00 local`; binary-search the entry that covers `t`; seek to `t - entry.startSec`.
 - Mirrors the listener's local clock: same station, year and time zone means the same moment for everyone.
 - **Break skipping (current client behavior):** if `t` lands in a `break_spot` or `static` entry, the resolver returns the *next `program` entry* with `offsetSec = 0` (wrapping to the week's first program if none follows). `upNext` is computed from that program. Programs already in progress are unaffected, so the "same moment for everyone" property holds for program time; only break time is collapsed. `includeBreaks: true` restores the raw behavior. **Why:** break clips are short; when one finished, the player's end-of-stream handler advanced to the next *station*, and the new tune could land on another break, so the dial ping-ponged between stations. Re-enabling breaks requires making that handler advance to the next *schedule entry on the same station* instead.
-- **Failure handling:** if an audio URL fails, skip to the next entry and report the bad URL (feeds the link checker).
+- **Failure handling:** if an audio URL fails, skip to the next entry. Listeners can report a stream as broken from the Library tab (§4b).
 - **Stale schedules:** if the catalog version changed, keep playing the cached schedule until the current item ends, then switch.
 - Later API equivalent: `GET /stations/{id}/schedule?year=1968&at=<ISO time>` returns the current entry + up next.
 
-**Alarm clock radio:** schedules a wake time; at the wake time the app tunes in live mode to the chosen station and year. *(Built on AlarmKit (iOS 26). Open question: can an alarm start our own streamed audio directly, or must the user tap through first? Needs a spike early on.)*
+**Alarm clock radio:** deferred to future work (see `future-work.md`). AlarmKit scheduling failed in spike 3 (§12).
 
 ## 10. Testing strategy
 - **Scheduler (highest value, pipeline, Vitest):** unit tests with a fixture catalog: determinism (same inputs, same schedule), tier loosening, no repeats inside the window, breaks inserted correctly, week boundaries, sparse and empty years. Plus property tests (fast-check): no gaps or overlaps, every entry references an approved broadcast.
@@ -406,7 +405,7 @@ spec.md
 GitHub Actions: Linux job for `/pipeline` (lint, typecheck, Vitest, schema validation); macOS job for `/ios` (build + unit tests + lookup conformance); a scheduled nightly link check of audio URLs.
 
 ## 10b. Public release
-**Business model:** free, no ads, with an optional tip jar (consumable in-app purchases). Have the lawyer confirm that tips are compatible with the Internet Archive's noncommercial-use terms.
+**Business model:** free, no ads, with two optional support links in Settings: one to the Internet Archive's donation page and one to support EchoStation (Buy Me a Coffee). Have the lawyer confirm that support links are compatible with the Internet Archive's noncommercial-use terms.
 
 **Rights plan: legal review gate + talk-heavy content first**
 - **Gate:** no public App Store release until a lawyer has reviewed music rights, Internet Archive terms and App Store Guideline 5.2.3. Until then, distribution is personal and TestFlight only.
@@ -426,7 +425,7 @@ GitHub Actions: Linux job for `/pipeline` (lint, typecheck, Vitest, schema valid
 
 **Accounts:** none. Favorites and settings stay on device; iCloud sync later.
 
-**Analytics:** privacy-friendly anonymous basics (e.g. TelemetryDeck): app opens, station/year tuned, listen duration buckets, library plays, playback errors (incl. dead URLs). No user IDs, no tracking, no third-party ads, so the App Store privacy label stays "Data Not Linked to You". Crash reports via Xcode Organizer. The bundled `PrivacyInfo.xcprivacy` currently declares no collected data; adding analytics means updating it along with the App Store privacy label.
+**Analytics:** none. The app is free and collects no usage data. Crash reports come from Xcode Organizer. The bundled `PrivacyInfo.xcprivacy` declares no collected data.
 
 ## 10c. Build plan
 **Pace:** a few hours a week, so milestones stay small and each one ends with something that runs. Effort estimates are rough focused hours, not calendar dates.
@@ -483,7 +482,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - App switches from the bundled catalog to the published catalog (manifest + cache). Nightly link check in CI.
 
 ### M6 · Rest of v1 → TestFlight #2 (~30–40 h)
-- Library tab, full Now Playing, Settings (favorites, alarm per spike 3, sleep timer, static volume, tip jar, analytics, about), 3-step intro, accessibility pass. (App icon is already done.)
+- Library tab, full Now Playing, Settings (presets, sleep timer, scan time, support links, about), 3-step intro, accessibility pass. (App icon is already done.)
 - **TestFlight #2:** full v1 feature set, personal catalog.
 
 ### M7 · Public release track (time depends on legal review)
@@ -492,9 +491,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - Submit.
 
 ### Later
-- API backend (§7.2) and move to S3 + CloudFront.
-- Broad-crawl ingest, iCloud sync for favorites.
-- Android (native Kotlin) against the same catalog and schedules.
+See `future-work.md`.
 
 **Total to TestFlight #1:** about 55–75 h (M0–M3). **To full v1 on TestFlight:** about 125–175 h (M0–M6).
 
@@ -502,11 +499,9 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - **Music rights:** airchecks contain copyrighted songs, and since 2018 even pre-1972 recordings carry federal digital performance rights. Mitigated by the legal review gate and the `public` catalog profile (§10b).
 - **App Review (5.2.3):** possible rejection or long back-and-forth over third-party streaming rights.
 - **Archive availability:** source files can move or disappear; the catalog pipeline should check links.
-- **Alarm reliability on iOS:** AlarmKit requires Apple-approved entitlement (gated, like CarPlay Audio). Near-term design uses `UNUserNotificationCenter`; alarm auto-starts audio only after user taps the notification. Apply for AlarmKit access when available.
 - **Sparse coverage:** few airchecks exist for any given station, day and time, so the loop fallback will carry much of live mode.
 
 ## 12. Open questions
-- Settings marked *(Assumed)* in §4b.
 - Art direction: pick the specific wide technical sans; tune the amber values.
 - Legal review outcomes (§10b).
 - Spike results (§10c M0):
@@ -515,11 +510,8 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
   - **Spike 3 (alarmkit-stream) — DONE.** AlarmKit authorization (`.requestAuthorization()`) succeeds and returns `.authorized`. However, `AlarmManager.shared.schedule()` fails with `Error Domain=com.apple.AlarmKit.Alarm Code=0 "(null)"` — an internal framework error that fires before the documented `AlarmManager.AlarmError.maximumLimitReached` case would. Attempting to add an entitlement (`com.apple.developer.alarm`) was rejected by Xcode provisioning as "not a valid entitlement." **Conclusion:** AlarmKit requires an Apple-approved capability that is not available through the standard developer portal (similar to how CarPlay Audio required gated approval). The alarm clock feature in §9 must be redesigned for the near term: use `UNUserNotificationCenter` to fire a notification at the scheduled time; on tap, the app opens and immediately seeks to the right offset and plays. Apply for AlarmKit access as a follow-up once Apple makes the entitlement requestable. The `alarmUpdates` async sequence for auto-triggering audio on `.alerting` state remains the right long-term design.
   - **Spike 4 (whisper-time-checks) — DONE.** Ran whisper-cli 1.9.6 (base.en model) on the first 5 MB (~5 min) of 10 archive.org airchecks spanning KYA, WABC, CKLW, WCBS-FM, and KMPX (1965–1978). Results: 2 of 10 files had detected time checks (20%). Primary reason for misses: most KYA files begin with 5+ minutes of unbroken music — no DJ speech, nothing for Whisper to find. When DJ speech is present (WABC 1977), transcription accuracy is high: "W.A.B.C. Music time 12 minutes past five o'clock" transcribed verbatim. The regex patterns also missed several additional hits on WABC because DJs say times as words ("five oh five", "eight minutes past five") rather than digits — a systematic gap. **Conclusions:** (1) base.en model is accurate enough on 1970s broadcast-quality tape; small.en would help but isn't required. (2) The critical variable is where in the file DJ time checks occur — sampling only the first 5 min misses files that open with music. (3) The pipeline should sample multiple windows (e.g. 5–10 min intervals) rather than just the top. (4) Patterns must cover word-form times ("five oh five", "X minutes past/to Y"). (5) Manual reviewer confirmation remains necessary — Whisper is a first-pass triage tool, not a sole source of truth. Detection rate with multi-window sampling and improved patterns is estimated at 60–80%.
 - **Known gaps and decisions pending (Dec 2026):**
-  - **Break stitching** is off. To bring it back: make end-of-stream advance to the next entry on the *same* station (today `onFinished` calls `nextStation()`, which changes station), then construct the resolver with `includeBreaks: true`. Spots are short, so tune-time failures matter less once that works.
-  - **End of a program** advances to the next *station* in the current year (not the next entry on the same station). This is intended: when a stream ends the listener keeps moving through the year's dial. It only matters for break stitching (above).
-  - **Year-jump buttons** ("same station, previous/next year") were considered and deferred; only KYA has multiple broadcasts per year, and most stations have one broadcast per year they cover.
-  - **Landscape layout** deferred (§6).
+  - **End of a program** advances to the next *station* in the current year (not the next entry on the same station). This is intended: when a stream ends the listener keeps moving through the year's dial. It only matters for break stitching (see `future-work.md`).
   - **Loading timeout / retry** TODO in §4b is still open.
   - **Catalog depth:** one broadcast for most station-years; more airchecks per station would make live mode feel less loop-like.
-  - **CarPlay:** decide whether to keep static in the car and when to add the Favorites tab.
+  - **CarPlay:** decide whether to keep static in the car and whether to add the Favorites tab (see `future-work.md`).
 - Milestones / build plan.
