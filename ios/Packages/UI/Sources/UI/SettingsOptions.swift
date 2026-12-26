@@ -4,6 +4,10 @@ import Foundation
 
 /// How long the sleep timer runs once started. The raw value is minutes, which is what gets stored.
 public enum SleepTimerDuration: Int, CaseIterable, Identifiable, Sendable {
+    #if DEBUG
+    /// For testing the timer without a long wait. Not in release builds.
+    case oneMinute = 1
+    #endif
     case fifteenMinutes = 15
     case thirtyMinutes = 30
     case fortyFiveMinutes = 45
