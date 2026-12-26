@@ -16,7 +16,7 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            RadioView()
+            RootTabView()
             if showSplash {
                 SplashView()
                     .transition(.opacity)

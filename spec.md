@@ -49,6 +49,8 @@ Android (native) follows later.
 ### Navigation
 Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits above the tab bar on every tab except Radio while something is playing.
 
+**Built so far (CHI-2):** a custom text tab bar (Figma 2003:9) with **Radio · Library · Settings**; the active tab is underlined in the decade accent color. Library and Settings are blank screens for now. Favorites and the mini-player are not built yet. Audio keeps playing when you switch tabs.
+
 ### Radio tab (live mode)
 ```
    1964  1965  1966 [1968] 1969  1970      ← year strip

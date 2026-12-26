@@ -28,7 +28,6 @@ public struct RadioView: View {
                 dialScreen
             }
         }
-        .task { await vm.load() }
     }
 
     // MARK: Dial screen
@@ -37,20 +36,28 @@ public struct RadioView: View {
         ZStack(alignment: .top) {
             EchoTheme.faceplate.ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                headerView
-                yearStrip
-                infoSection
-                glassWindow
-                mainControls
-                presetButtons
-                debugSection
-                Spacer(minLength: 0)
+            // Fixed where the whole faceplate fits; scrolls on shorter phones.
+            ViewThatFits(in: .vertical) {
+                controls
+                ScrollView {
+                    controls
+                }
             }
         }
         // Animate the entire screen when crossing the decade boundary
         .animation(.easeInOut(duration: 0.3), value: vm.selectedYear >= 1970)
         .sensoryFeedback(.impact(flexibility: .rigid, intensity: 0.7), trigger: vm.currentStationIndex)
+    }
+
+    private var controls: some View {
+        VStack(spacing: 0) {
+            headerView
+            yearStrip
+            infoSection
+            glassWindow
+            mainControls
+            presetButtons
+        }
     }
 
     // MARK: Header (Figma "Brand and source")
@@ -246,20 +253,4 @@ public struct RadioView: View {
             isScanning: vm.isScanning
         )
     }
-
-    // MARK: Debug URL
-
-    private var debugSection: some View {
-        Group {
-            if let url = vm.playback?.broadcast.audioURL {
-                Text(url.absoluteString)
-                    .font(.system(size: 9, design: .monospaced))
-                    .foregroundStyle(accentColor.opacity(0.35))
-                    .lineLimit(2)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 8)
-            }
-        }
-    }
 }
-

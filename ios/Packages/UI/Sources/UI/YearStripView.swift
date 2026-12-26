@@ -41,6 +41,7 @@ public struct YearStripView: View {
                 }
                 .padding(.horizontal, 16)
             }
+            .onAppear { proxy.scrollTo(selectedYear, anchor: .center) }
             .onChange(of: selectedYear) { _, newYear in
                 withAnimation { proxy.scrollTo(newYear, anchor: .center) }
             }
