@@ -122,6 +122,7 @@ Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and 
 
 ### Library tab
 Sections, top to bottom, with search at the top (station, DJ, city, year):
+- **Now playing:** the stream currently playing, listed with options to report it as broken or as a copyright issue.
 - **Featured:** a handful of hand-picked broadcasts (flag set in the review UI).
 - **By station:** station list → years → broadcasts.
 - **By year:** 1960–1979 → broadcasts.
@@ -376,7 +377,7 @@ nowPlaying(schedule, listenerLocalDateTime) -> (entry, offsetSec, upNext[])
 - `weekIndex = isoWeek(now) mod rotationWeeks`; `t = seconds since Monday 00:00 local`; binary-search the entry that covers `t`; seek to `t - entry.startSec`.
 - Mirrors the listener's local clock: same station, year and time zone means the same moment for everyone.
 - **Break skipping (current client behavior):** if `t` lands in a `break_spot` or `static` entry, the resolver returns the *next `program` entry* with `offsetSec = 0` (wrapping to the week's first program if none follows). `upNext` is computed from that program. Programs already in progress are unaffected, so the "same moment for everyone" property holds for program time; only break time is collapsed. `includeBreaks: true` restores the raw behavior. **Why:** break clips are short; when one finished, the player's end-of-stream handler advanced to the next *station*, and the new tune could land on another break, so the dial ping-ponged between stations. Re-enabling breaks requires making that handler advance to the next *schedule entry on the same station* instead.
-- **Failure handling:** if an audio URL fails, skip to the next entry and report the bad URL (feeds the link checker).
+- **Failure handling:** if an audio URL fails, skip to the next entry. Listeners can report a stream as broken from the Library tab (§4b).
 - **Stale schedules:** if the catalog version changed, keep playing the cached schedule until the current item ends, then switch.
 - Later API equivalent: `GET /stations/{id}/schedule?year=1968&at=<ISO time>` returns the current entry + up next.
 
