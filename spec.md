@@ -261,7 +261,7 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 - **Static volume model:** `StaticNoisePlayer` has a `volume` (the crossfade envelope) and a `masterVolume` (the user's dial); the output level is their product, so the static follows the volume knob.
 - **Air-date formatting** lives in the `Catalog` package (`Broadcast.airDateDisplay` / `displayLabel`, UTC Gregorian `DateFormatter`, localized month names) with 5 unit tests, so the phone, lock screen and CarPlay can share it.
 - **Resolver break handling:** `NowPlayingResolver(schedule:catalog:includeBreaks:)` defaults to `includeBreaks: false` (see §9.2). Pass `true` for the raw schedule.
-- **Privacy manifest:** `PrivacyInfo.xcprivacy` is bundled: no tracking, no tracking domains, no collected data types, and the `UserDefaults` required-reason API declared with reason `CA92.1`. Update it if analytics (§10b) or any new tracked API is added.
+- **Privacy manifest:** `PrivacyInfo.xcprivacy` is bundled: no tracking, no tracking domains, no collected data types, and the `UserDefaults` required-reason API declared with reason `CA92.1`. Update it if any new tracked API or data collection is added.
 
 ## 7a. Pipeline: what the source metadata looks like
 From a sample of KYA, KFRC, KGO and KCBS items on the Internet Archive (Dec 2026):
@@ -422,7 +422,7 @@ GitHub Actions: Linux job for `/pipeline` (lint, typecheck, Vitest, schema valid
 
 **Accounts:** none. Favorites and settings stay on device; iCloud sync later.
 
-**Analytics:** privacy-friendly anonymous basics (e.g. TelemetryDeck): app opens, station/year tuned, listen duration buckets, library plays, playback errors (incl. dead URLs). No user IDs, no tracking, no third-party ads, so the App Store privacy label stays "Data Not Linked to You". Crash reports via Xcode Organizer. The bundled `PrivacyInfo.xcprivacy` currently declares no collected data; adding analytics means updating it along with the App Store privacy label.
+**Analytics:** none. The app is free and collects no usage data. Crash reports come from Xcode Organizer. The bundled `PrivacyInfo.xcprivacy` declares no collected data.
 
 ## 10c. Build plan
 **Pace:** a few hours a week, so milestones stay small and each one ends with something that runs. Effort estimates are rough focused hours, not calendar dates.
