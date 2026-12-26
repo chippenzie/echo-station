@@ -47,9 +47,9 @@ Android (native) follows later.
 
 ## 4b. Screens (iPhone)
 ### Navigation
-Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits above the tab bar on every tab except Radio while something is playing.
+Tab bar: **Radio · Library · Settings**. Favorites live in the Settings tab. There is no mini-player.
 
-**Built so far (CHI-2):** a custom text tab bar (Figma 2003:9) with **Radio · Library · Settings**; the active tab is underlined in the decade accent color. Library and Settings are blank screens for now. Favorites and the mini-player are not built yet. Audio keeps playing when you switch tabs.
+**Built so far (CHI-2):** a custom text tab bar (Figma 2003:9); the active tab is underlined in the decade accent color. Library and Settings are blank screens for now. Favorites are not built yet. Audio keeps playing when you switch tabs.
 
 ### Radio tab (live mode)
 ```
@@ -113,7 +113,7 @@ Tab bar: **Radio · Library · Favorites · Settings**. A mini-player bar sits a
 - **Splash (in-app, `SplashView`):** the matching light or dark app icon (`SplashIcon`, 220 pt) centered horizontally and a little above the vertical center, with "LOADING" below it and a red dot that blinks on and off every second. It stays until the catalog has loaded (or failed) and has been shown for at least 1.5 s, then fades out over 0.3 s.
 - **First launch** (nothing saved) starts on the first station of the earliest year, on that station's band, so a fresh install never shows an empty dial.
 
-### Now Playing (full screen, opened from station info or the mini-player)
+### Now Playing (full screen, opened from station info)
 - Station artwork/logo, call sign, city, frequency.
 - Air date (shown with its precision, e.g. "Summer 1968" when only approximate) and DJ.
 - **Source:** "From the Internet Archive", with links to the item page and the uploader.
@@ -130,13 +130,6 @@ Sections, top to bottom, with search at the top (station, DJ, city, year):
 
 A broadcast row shows station, date, DJ and duration. Tapping plays in library mode. Multi-part recordings show "Part 1 of 3" and continue automatically.
 
-### Favorites tab
-- Two kinds:
-  - **Presets** (station + year, e.g. "KYA 1968") tune live mode to exactly that.
-  - **Stations** (any year) tune to the station in the currently selected year, or its nearest year with material.
-- Added from the heart on the Radio tab and Now Playing (choose "this station" or "this station in 1968"). Reorder by drag; swipe to delete.
-- Presets also appear as one-tap buttons in CarPlay.
-
 ### First launch
 A 3-step intro (skippable), then the dial:
 1. "Tune into the past": the dial; turn it to find stations.
@@ -146,6 +139,12 @@ A 3-step intro (skippable), then the dial:
 The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play ready.
 
 ### Settings tab
+- **Favorites:**
+  - Two kinds:
+    - **Presets** (station + year, e.g. "KYA 1968") tune live mode to exactly that.
+    - **Stations** (any year) tune to the station in the currently selected year, or its nearest year with material.
+  - Added from the heart on the Radio tab and Now Playing (choose "this station" or "this station in 1968"). Reorder by drag; swipe to delete.
+  - Presets also appear as one-tap buttons in CarPlay.
 - **Alarm:** create and edit alarms. Each has a time, repeat days and a source (a preset, or a station + year). Built on AlarmKit (§9).
 - **Sleep timer:** also reachable from a moon button on Now Playing. Options: 15 / 30 / 45 / 60 / 90 min. Audio fades out over the final minute, then stops.
 - **Tuning static:** volume slider and an off switch. *(Assumed.)*
@@ -184,12 +183,10 @@ Built from CarPlay audio templates (`CPTabBarTemplate`, `CPListTemplate`, `CPNow
 
 **Typography:** **DIN Alternate Bold** (system font, no bundling needed) for the faceplate, section headers, and year strip — a Germanic industrial standard typeface used extensively on 70s equipment labeling, with the right squared, wide feel. SF Monospaced for LCD display and dial frequency numerals. SF Pro everywhere else for readability.
 
-**Beyond the Radio tab: accents everywhere.** Library, Favorites and Settings use standard iOS layouts and controls, but take on the palette:
+**Beyond the Radio tab: accents everywhere.** Library and Settings use standard iOS layouts and controls, but take on the palette:
 - the current decade's backlight color as the app tint
 - silver and charcoal surfaces in light mode; the dial glass color as the dark-mode background
 - receiver-style lettering for section headers
-
-The mini-player looks like a slim slice of the dial window.
 
 **Light and dark mode:** the dial window is always dark glass. The faceplate is silver in light mode and graphite (`#2A2A28`) in dark mode.
 
@@ -486,7 +483,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - App switches from the bundled catalog to the published catalog (manifest + cache). Nightly link check in CI.
 
 ### M6 · Rest of v1 → TestFlight #2 (~30–40 h)
-- Library tab, full Now Playing, Favorites tab polish, Settings (alarm per spike 3, sleep timer, static volume, tip jar, analytics, about), 3-step intro, accessibility pass. (App icon is already done.)
+- Library tab, full Now Playing, Settings (favorites, alarm per spike 3, sleep timer, static volume, tip jar, analytics, about), 3-step intro, accessibility pass. (App icon is already done.)
 - **TestFlight #2:** full v1 feature set, personal catalog.
 
 ### M7 · Public release track (time depends on legal review)
