@@ -149,7 +149,7 @@ The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play
 - **Scan time:** how long scan stays on a station before moving to the next. Options: 10 sec / 30 sec / 1 min / 5 min / 10 min / 30 min (default 10 sec).
 - **Support:** two external links.
   - **Support archive.org:** opens the Internet Archive's [donation page](https://archive.org/donate).
-  - **Support EchoStation:** opens an external link (TBD).
+  - **Support EchoStation:** opens [buymeacoffee.com/chippenzie](https://buymeacoffee.com/chippenzie).
 - **About:** credits, Internet Archive attribution, takedown contact, catalog version.
 
 ## 4c. CarPlay
@@ -405,7 +405,7 @@ spec.md
 GitHub Actions: Linux job for `/pipeline` (lint, typecheck, Vitest, schema validation); macOS job for `/ios` (build + unit tests + lookup conformance); a scheduled nightly link check of audio URLs.
 
 ## 10b. Public release
-**Business model:** free, no ads, with two optional support links in Settings: one to the Internet Archive's donation page and one to support EchoStation (external link, TBD). Have the lawyer confirm that support links are compatible with the Internet Archive's noncommercial-use terms.
+**Business model:** free, no ads, with two optional support links in Settings: one to the Internet Archive's donation page and one to support EchoStation (Buy Me a Coffee). Have the lawyer confirm that support links are compatible with the Internet Archive's noncommercial-use terms.
 
 **Rights plan: legal review gate + talk-heavy content first**
 - **Gate:** no public App Store release until a lawyer has reviewed music rights, Internet Archive terms and App Store Guideline 5.2.3. Until then, distribution is personal and TestFlight only.
