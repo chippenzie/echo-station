@@ -49,7 +49,9 @@ Android is future work (see `future-work.md`).
 ### Navigation
 Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and reordered or cleared in the Settings tab. There is no mini-player.
 
-**Built so far (CHI-2):** a custom text tab bar (Figma 2003:9); the active tab is underlined in the decade accent color. Library and Settings are blank screens for now. The Presets section in Settings is not built yet. Audio keeps playing when you switch tabs.
+**Built so far (CHI-2):** a custom text tab bar (Figma 2003:9); the active tab is underlined in the decade accent color. Library is a blank screen for now. Audio keeps playing when you switch tabs.
+
+**Built so far (CHI-3):** the Settings tab, with every section below. It has no Figma frame; its styling follows the Radio screen (Figma 2003:2). The sleep timer duration is saved, but nothing uses it until the timer itself is built (CHI-7).
 
 ### Radio tab (live mode)
 ```
@@ -150,7 +152,7 @@ The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play
   - Each preset can be cleared. Presets are not set here; that happens on the Radio tab.
   - Presets also appear as one-tap buttons in CarPlay.
 - **Sleep timer:** a duration setting with options 15 / 30 / 45 / 60 / 90 min (default 30). Tapping the moon button on Now Playing starts the timer with this duration; tapping it again while the timer is running stops the timer. Audio fades out over the final minute, then stops. The timer is only started manually; it does not start on its own when the app is backgrounded.
-- **Scan time:** how long scan stays on a station before moving to the next. Options: 10 sec / 30 sec / 1 min / 5 min / 10 min / 30 min (default 10 sec).
+- **Scan time:** how long scan stays on a station before moving to the next. Options: 10 sec / 30 sec / 1 min / 5 min / 10 min / 30 min (default 10 sec). A change during a scan applies to the station that is playing.
 - **Support:** two external links.
   - **Support archive.org:** opens the Internet Archive's [donation page](https://archive.org/donate).
   - **Support EchoStation:** opens [buymeacoffee.com/chippenzie](https://buymeacoffee.com/chippenzie).
