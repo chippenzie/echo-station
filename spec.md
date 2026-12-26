@@ -24,9 +24,9 @@ Android (native) follows later.
 
 ## 4. v1 feature set
 - Live mode dial and library mode (below).
-- Favorites (stations and station+year presets), stored on device (iCloud sync later).
+- Presets (six station + year slots), stored on device (iCloud sync later).
 - Now-playing details: station, air date, DJ, source attribution.
-- Sleep timer, plus an alarm-clock radio that wakes you to a chosen station and year.
+- Sleep timer. (The alarm-clock radio is deferred; see `future-work.md`.)
 - Lock screen and CarPlay controls.
 - **Deferred:** offline downloads (would mean storing audio on device).
 
@@ -47,9 +47,9 @@ Android (native) follows later.
 
 ## 4b. Screens (iPhone)
 ### Navigation
-Tab bar: **Radio · Library · Settings**. Favorites live in the Settings tab. There is no mini-player.
+Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and reordered or cleared in the Settings tab. There is no mini-player.
 
-**Built so far (CHI-2):** a custom text tab bar (Figma 2003:9); the active tab is underlined in the decade accent color. Library and Settings are blank screens for now. Favorites are not built yet. Audio keeps playing when you switch tabs.
+**Built so far (CHI-2):** a custom text tab bar (Figma 2003:9); the active tab is underlined in the decade accent color. Library and Settings are blank screens for now. The Presets section in Settings is not built yet. Audio keeps playing when you switch tabs.
 
 ### Radio tab (live mode)
 ```
@@ -139,13 +139,11 @@ A 3-step intro (skippable), then the dial:
 The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play ready.
 
 ### Settings tab
-- **Favorites:**
-  - Two kinds:
-    - **Presets** (station + year, e.g. "KYA 1968") tune live mode to exactly that.
-    - **Stations** (any year) tune to the station in the currently selected year, or its nearest year with material.
-  - Added from the heart on the Radio tab and Now Playing (choose "this station" or "this station in 1968"). Reorder by drag; swipe to delete.
+- **Presets:**
+  - The six preset slots (station + year, e.g. "KYA 1968"), each showing what is currently saved in it, or empty if nothing is.
+  - Reorder by drag; the new order is saved as soon as the drag finishes.
+  - Each preset can be cleared. Presets are not set here; that happens on the Radio tab.
   - Presets also appear as one-tap buttons in CarPlay.
-- **Alarm:** create and edit alarms. Each has a time, repeat days and a source (a preset, or a station + year). Built on AlarmKit (§9).
 - **Sleep timer:** also reachable from a moon button on Now Playing. Options: 15 / 30 / 45 / 60 / 90 min. Audio fades out over the final minute, then stops.
 - **Tuning static:** volume slider and an off switch. *(Assumed.)*
 - **Support EchoStation:** tip jar.
@@ -252,7 +250,6 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 - Swift + SwiftUI, AVFoundation (`AVPlayer`/`AVQueuePlayer`) for streaming, `MPNowPlayingInfoCenter` + `MPRemoteCommandCenter` for the lock screen.
 - CarPlay via the CarPlay audio app templates (`CPListTemplate`, `CPNowPlayingTemplate`).
 - Local persistence for the cached catalog and favorites (SwiftData).
-- Alarm clock radio via AlarmKit (iOS 26).
 - Modules: `Catalog` (repository + cache, incl. schedules), `NowPlayingResolver` (schedule lookup), `Playback`, `UI`, `CarPlay`.
 
 **Implemented in M2 (Swift package decisions):**
@@ -384,7 +381,7 @@ nowPlaying(schedule, listenerLocalDateTime) -> (entry, offsetSec, upNext[])
 - **Stale schedules:** if the catalog version changed, keep playing the cached schedule until the current item ends, then switch.
 - Later API equivalent: `GET /stations/{id}/schedule?year=1968&at=<ISO time>` returns the current entry + up next.
 
-**Alarm clock radio:** schedules a wake time; at the wake time the app tunes in live mode to the chosen station and year. *(Built on AlarmKit (iOS 26). Open question: can an alarm start our own streamed audio directly, or must the user tap through first? Needs a spike early on.)*
+**Alarm clock radio:** deferred to future work (see `future-work.md`). AlarmKit scheduling failed in spike 3 (§12).
 
 ## 10. Testing strategy
 - **Scheduler (highest value, pipeline, Vitest):** unit tests with a fixture catalog: determinism (same inputs, same schedule), tier loosening, no repeats inside the window, breaks inserted correctly, week boundaries, sparse and empty years. Plus property tests (fast-check): no gaps or overlaps, every entry references an approved broadcast.
@@ -483,7 +480,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - App switches from the bundled catalog to the published catalog (manifest + cache). Nightly link check in CI.
 
 ### M6 · Rest of v1 → TestFlight #2 (~30–40 h)
-- Library tab, full Now Playing, Settings (favorites, alarm per spike 3, sleep timer, static volume, tip jar, analytics, about), 3-step intro, accessibility pass. (App icon is already done.)
+- Library tab, full Now Playing, Settings (presets, sleep timer, static volume, tip jar, analytics, about), 3-step intro, accessibility pass. (App icon is already done.)
 - **TestFlight #2:** full v1 feature set, personal catalog.
 
 ### M7 · Public release track (time depends on legal review)
@@ -494,6 +491,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 ### Later
 - API backend (§7.2) and move to S3 + CloudFront.
 - Broad-crawl ingest, iCloud sync for favorites.
+- Alarm clock radio (see `future-work.md`).
 - Android (native Kotlin) against the same catalog and schedules.
 
 **Total to TestFlight #1:** about 55–75 h (M0–M3). **To full v1 on TestFlight:** about 125–175 h (M0–M6).
@@ -502,7 +500,6 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - **Music rights:** airchecks contain copyrighted songs, and since 2018 even pre-1972 recordings carry federal digital performance rights. Mitigated by the legal review gate and the `public` catalog profile (§10b).
 - **App Review (5.2.3):** possible rejection or long back-and-forth over third-party streaming rights.
 - **Archive availability:** source files can move or disappear; the catalog pipeline should check links.
-- **Alarm reliability on iOS:** AlarmKit requires Apple-approved entitlement (gated, like CarPlay Audio). Near-term design uses `UNUserNotificationCenter`; alarm auto-starts audio only after user taps the notification. Apply for AlarmKit access when available.
 - **Sparse coverage:** few airchecks exist for any given station, day and time, so the loop fallback will carry much of live mode.
 
 ## 12. Open questions
