@@ -129,6 +129,12 @@ public final class RadioViewModel {
         return stations[currentStationIndex]
     }
 
+    /// The stream on air, for the Library tab. Nil while the radio is off or nothing is scheduled.
+    var nowPlayingStream: StationStream? {
+        guard isPowered, let station = currentStation, let broadcast = nowPlaying?.broadcast else { return nil }
+        return StationStream(year: selectedYear, station: station, broadcast: broadcast)
+    }
+
     public func station(for id: String) -> Station? {
         catalog?.stations.first { $0.id == id }
     }

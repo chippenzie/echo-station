@@ -12,20 +12,7 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("SETTINGS")
-                .font(EchoTheme.faceplateLabel(size: 18))
-                .foregroundStyle(EchoTheme.textPrimary)
-                .kerning(2.2)
-                .accessibilityLabel("Settings")
-                .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, 24)
-                .padding(.top, 6)
-                .padding(.bottom, 8)
-
-            Rectangle()
-                .fill(EchoTheme.divider)
-                .frame(height: 0.5)
-                .padding(.horizontal, 24)
+            ScreenHeader(title: "Settings")
 
             List {
                 presetsSection
@@ -149,7 +136,7 @@ private struct PresetSlotRow: View {
 
             if label != nil {
                 // Borderless, so only the button clears the preset and not a tap anywhere on the row.
-                Button(action: onClear) { clearLabel }
+                Button(action: onClear) { SmallKeyLabel(title: "Clear") }
                     .buttonStyle(.borderless)
             }
 
@@ -192,22 +179,6 @@ private struct PresetSlotRow: View {
                     .padding(.bottom, 6)
             }
     }
-
-    /// Styled like the small SCAN button on the Radio tab, with a full-height tap area.
-    private var clearLabel: some View {
-        Text("CLEAR")
-            .font(.system(.caption2, design: .monospaced, weight: .bold))
-            .foregroundStyle(EchoTheme.textPrimary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(EchoTheme.badgeBg)
-                    .strokeBorder(EchoTheme.divider, lineWidth: 1)
-            )
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-    }
 }
 
 // MARK: - Shared styling
@@ -239,8 +210,28 @@ struct SettingsSectionHeader: View {
     }
 }
 
+/// Label for a small button in a row, styled like SCAN on the Radio tab, with a full-height tap area.
+struct SmallKeyLabel: View {
+    let title: String
+
+    var body: some View {
+        Text(title.uppercased())
+            .font(.system(.caption2, design: .monospaced, weight: .bold))
+            .foregroundStyle(EchoTheme.textPrimary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(EchoTheme.badgeBg)
+                    .strokeBorder(EchoTheme.divider, lineWidth: 1)
+            )
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+    }
+}
+
 extension View {
-    /// Palette and margins for a row in the Settings list.
+    /// Palette and margins for a row in the Settings and Library lists.
     func settingsRow() -> some View {
         font(.system(.subheadline, design: .monospaced))
             .foregroundStyle(EchoTheme.textPrimary)

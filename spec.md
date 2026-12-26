@@ -42,14 +42,14 @@ Android is future work (see `future-work.md`).
 - **Breaks are switched off for now (decided Dec 2026):** the schedules still contain jingle/commercial/static entries, but the client skips them. Tuning in during a break plays the *next program from its start*, so every stream you hear is a real aircheck. Stitching ads and jingles back in is deferred (see `future-work.md`).
 
 ### 4.2 Library mode (on demand)
-- Browse and search broadcasts by station, year, city, DJ and type.
+- Browse by station, in the Library tab's station browser (§4b).
 - Full playback controls: play, pause, seek, skip.
 
 ## 4b. Screens (iPhone)
 ### Navigation
 Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and reordered or cleared in the Settings tab. There is no mini-player.
 
-**Built so far (CHI-2):** a custom text tab bar (Figma 2003:9); the active tab is underlined in the decade accent color. Library is a blank screen for now. Audio keeps playing when you switch tabs.
+**Built so far (CHI-2):** a custom text tab bar (Figma 2003:9); the active tab is underlined in the decade accent color. Audio keeps playing when you switch tabs.
 
 **Built so far (CHI-3):** the Settings tab, with every section below. It has no Figma frame; its styling follows the Radio screen (Figma 2003:2). The sleep timer duration is used by the SLEEP button on the Radio tab.
 
@@ -125,19 +125,17 @@ Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and 
 - No "up next" or context notes in v1. The schedule lookup still returns what's next, but only so the app can prefetch it.
 
 ### Library tab
-Sections, top to bottom, with search at the top (station, DJ, city, year):
-- **Now playing:** the stream currently playing.
-- **Featured:** a handful of hand-picked broadcasts (flag set in the review UI).
-- **By station:** station list → years → broadcasts.
-- **By year:** 1960–1979 → broadcasts.
-- **Special events:** news and special event broadcasts.
-- **Jingles & ads:** short clips, playable as a shuffled reel.
+Two sections, top to bottom:
+- **Now Playing:** the stream currently playing, as one stream row under a "Now Playing" header. The section is hidden while the radio is off.
+- **Station browser:** a multi-screen way to browse stations. Not designed yet.
 
-A broadcast row shows station, date, DJ and duration. Tapping plays in library mode. Multi-part recordings show "Part 1 of 3" and continue automatically.
-
-**Stream actions:** every stream in the Library tab, in every section including Now playing, has a menu with two actions:
+**Stream row:** a stream looks the same everywhere in the Library tab, in Now Playing and in the station browser. The row shows the year (in its decade's accent color), the station and its location. Curated channels have no location. Tapping the row opens a dropdown with:
+- **Original Air Date:** shown at the precision we know, e.g. "December 22, 1965", "February 1968" or "1973". Left out if the recording is undated.
+- **File name:** the name of the audio file on archive.org.
 - **View on archive.org:** opens the stream's Internet Archive item page (`sourcePage`).
-- **Report a stream:** report it as broken or as a copyright issue. This is the way for listeners and rights holders to raise a copyright concern.
+- **Report:** report the stream as broken or as a copyright issue. This is the way for listeners and rights holders to raise a copyright concern. The button is a placeholder for now and does nothing.
+
+The dropdown closes when the stream changes.
 
 ### First launch
 A 3-step intro (skippable), then the dial:
@@ -343,7 +341,7 @@ All times in a broadcast's **local time at its station**, stored with an IANA ti
 | sourcePage | URL | archive item page (attribution) |
 | djNames | [string] | |
 | notes | string? | reviewer notes (not shown in v1) |
-| featured | bool | shown in Library → Featured |
+| featured | bool | not shown in the app; the Library tab has no Featured section |
 | musicContent | enum | `none` (talk/news/ads), `telescoped` (songs cut), `full` (complete songs). Set in review. |
 | reviewStatus | enum | `approved` only appears in the published catalog |
 

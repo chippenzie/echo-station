@@ -68,6 +68,9 @@ extension Broadcast {
     /// What to show wherever a broadcast is named: the air date, or the title if undated.
     public var displayLabel: String { airDateDisplay ?? title }
 
+    /// Name of the audio file on archive.org, with percent escapes decoded.
+    public var fileName: String { audioURL.lastPathComponent }
+
     private static func format(year: Int, month: Int?, day: Int?) -> String {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(identifier: "UTC")!

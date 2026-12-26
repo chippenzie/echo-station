@@ -1,3 +1,5 @@
+import Catalog
+import Foundation
 import Testing
 @testable import UI
 
@@ -85,5 +87,34 @@ import Testing
         #expect(!vm.isSleepTimerRunning)
         vm.toggleSleepTimer()
         #expect(!vm.isSleepTimerRunning)
+    }
+}
+
+@Suite struct StationStreamTests {
+    @Test func showsCallSignAndLocationWhenKnown() async throws {
+        let catalog = try await BundledCatalogRepository().loadCatalog()
+        let broadcast = try #require(catalog.broadcasts.first { $0.id == "kya-1967-09-22-p1" })
+        let kya = try #require(catalog.stations.first { $0.id == "kya" })
+        let mix = try #require(catalog.stations.first { $0.id == "top40-mix" })
+
+        let stream = StationStream(year: 1967, station: kya, broadcast: broadcast)
+        #expect(stream.stationName == "KYA")
+        #expect(stream.location == "San Francisco, CA")
+
+        let curated = StationStream(year: 1967, station: mix, broadcast: broadcast)
+        #expect(curated.stationName == "EchoStation Top 40 Mix")
+        #expect(curated.location == nil)
+        #expect(curated.id != stream.id)
+    }
+
+    @Test func fileNameIsDecoded() async throws {
+        let catalog = try await BundledCatalogRepository().loadCatalog()
+        let broadcast = try #require(catalog.broadcasts.first { $0.id == "kya-1967-09-22-p1" })
+        #expect(broadcast.fileName == "KYA San Francisco 09-22-67 (1).mp3")
+    }
+
+    @MainActor
+    @Test func nothingPlaysBeforeTheCatalogLoads() {
+        #expect(RadioViewModel().nowPlayingStream == nil)
     }
 }
