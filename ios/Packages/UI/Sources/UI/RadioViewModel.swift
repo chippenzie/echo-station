@@ -1,5 +1,6 @@
 import Foundation
 import MediaPlayer
+import SwiftUI
 import Catalog
 import NowPlayingResolver
 import Playback
@@ -47,12 +48,18 @@ public final class RadioViewModel {
     // Index into stationsForCurrentYear
     public private(set) var currentStationIndex: Int = 0
 
-    // 6 preset slots; nil = empty. Reset on app load (persistence comes later).
+    // 6 preset slots; nil = empty.
     public private(set) var presets: [StationPreset?] = Array(repeating: nil, count: 6)
 
     public private(set) var isScanning = false
-    /// How long (seconds) scan dwells on each station. Configurable later via Settings.
-    public var scanDurationSeconds: Double = 10
+    /// How long scan stays on each station. Set in Settings.
+    public var scanTime: ScanTime = .defaultValue {
+        didSet { UserDefaults.standard.set(scanTime.rawValue, forKey: DefaultsKey.scanSeconds) }
+    }
+    /// How long the sleep timer runs once started. Set in Settings.
+    public var sleepTimerDuration: SleepTimerDuration = .defaultValue {
+        didSet { UserDefaults.standard.set(sleepTimerDuration.rawValue, forKey: DefaultsKey.sleepTimerMinutes) }
+    }
 
     private var catalog: CatalogDocument?
     private let staticNoise = StaticNoisePlayer()
@@ -114,6 +121,15 @@ public final class RadioViewModel {
         catalog?.stations.first { $0.id == id }
     }
 
+    /// Station and year, e.g. "KYA 1968".
+    public func label(for preset: StationPreset) -> String {
+        let station = self.station(for: preset.stationId)
+        return "\(station?.callSign ?? station?.name ?? preset.stationId) \(preset.year)"
+    }
+
+    /// Version of the installed catalog; nil until it has loaded.
+    public var catalogVersion: Int? { catalog?.version }
+
     public func stations(for year: Int) -> [Station] {
         guard let catalog else { return [] }
         let programTypes: Set<BroadcastType> = [.aircheck, .news, .specialEvent]
@@ -136,6 +152,8 @@ public final class RadioViewModel {
     private enum DefaultsKey {
         static let year = "echostation.selectedYear"
         static let stationId = "echostation.stationId"
+        static let scanSeconds = "echostation.scanSeconds"
+        static let sleepTimerMinutes = "echostation.sleepTimerMinutes"
         static func preset(_ i: Int) -> String { "echostation.preset.\(i)" }
     }
 
@@ -164,6 +182,16 @@ public final class RadioViewModel {
             guard parts.count == 2,
                   let year = Int(parts[1]) else { continue }
             presets[i] = StationPreset(stationId: String(parts[0]), year: year)
+        }
+    }
+
+    private func restoreSettings() {
+        // A missing value reads as 0, which is not an option, so the default stays.
+        if let saved = ScanTime(rawValue: UserDefaults.standard.integer(forKey: DefaultsKey.scanSeconds)) {
+            scanTime = saved
+        }
+        if let saved = SleepTimerDuration(rawValue: UserDefaults.standard.integer(forKey: DefaultsKey.sleepTimerMinutes)) {
+            sleepTimerDuration = saved
         }
     }
 
@@ -267,6 +295,7 @@ public final class RadioViewModel {
         guard !loadStarted else { return }
         loadStarted = true
         staticNoise.masterVolume = volume
+        restoreSettings()
         do {
             catalog = try await BundledCatalogRepository().loadCatalog()
             restorePosition()
@@ -316,6 +345,17 @@ public final class RadioViewModel {
         }
         savePresets()
         return true
+    }
+
+    public func clearPreset(at index: Int) {
+        presets[index] = nil
+        savePresets()
+    }
+
+    /// Reorders the preset slots. Takes the same offsets as SwiftUI's `onMove`.
+    public func movePresets(fromOffsets source: IndexSet, toOffset destination: Int) {
+        presets.move(fromOffsets: source, toOffset: destination)
+        savePresets()
     }
 
     public func tuneToPreset(at index: Int) async {
@@ -408,8 +448,19 @@ public final class RadioViewModel {
                 savePosition()
                 await tuneCrossfade()
 
-                try? await Task.sleep(for: .seconds(scanDurationSeconds))
+                await dwellOnStation()
             }
+        }
+    }
+
+    /// Waits out the scan time, or returns early if scan is cancelled. Checks the setting as it goes,
+    /// so changing it in Settings applies to the station that is playing now.
+    private func dwellOnStation() async {
+        let start = ContinuousClock.now
+        while !Task.isCancelled {
+            let remaining = scanTime.duration - (ContinuousClock.now - start)
+            guard remaining > .zero else { return }
+            try? await Task.sleep(for: min(remaining, .seconds(1)))
         }
     }
 

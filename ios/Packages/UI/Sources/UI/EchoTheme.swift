@@ -22,6 +22,13 @@ enum EchoTheme {
     /// Badge / inset background #232725.
     static let badgeBg       = Color(red: 35/255,  green: 39/255,  blue: 37/255)
 
+    // MARK: Preset keys
+
+    /// Saved preset button background #464b3e.
+    static let presetSavedBg  = Color(red: 70/255, green: 75/255, blue: 62/255)
+    /// Unlit pilot light #565c52.
+    static let presetDimLight = Color(red: 86/255, green: 92/255, blue: 82/255)
+
     // MARK: Glass
 
     /// Near-black dial window glass.

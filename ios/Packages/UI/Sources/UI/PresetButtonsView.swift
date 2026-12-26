@@ -68,9 +68,7 @@ private struct PresetButtonView: View {
 
     // Figma: saved = #464b3e bg, accentColor border; empty = buttonBg, divider border
     private var buttonBg: Color {
-        isSaved
-            ? Color(red: 70/255, green: 75/255, blue: 62/255)
-            : EchoTheme.buttonBg
+        isSaved ? EchoTheme.presetSavedBg : EchoTheme.buttonBg
     }
     // Use the accent color of the preset's own year, not the current year.
     private var presetAccent: Color { preset.map { EchoTheme.backlight(for: $0.year) } ?? accentColor }
@@ -79,11 +77,10 @@ private struct PresetButtonView: View {
     private var numberColor: Color   { isSaved ? EchoTheme.textPrimary : EchoTheme.textSecondary }
 
     // Figma: saved/lit = accentColor; empty = #565c52
-    private static let dimLight = Color(red: 86/255, green: 92/255, blue: 82/255)
     // During a blink, force the dim phase so the light visibly toggles even when already saved.
     private var lightColor: Color {
-        if isBlinking { return lightOn ? presetAccent : Self.dimLight }
-        return isSaved ? presetAccent : Self.dimLight
+        if isBlinking { return lightOn ? presetAccent : EchoTheme.presetDimLight }
+        return isSaved ? presetAccent : EchoTheme.presetDimLight
     }
 
     var body: some View {
