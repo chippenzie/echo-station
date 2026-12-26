@@ -1,6 +1,40 @@
 # EchoStation: Future work
 
-Features that are not in v1. Each entry says why it was deferred and what it would take to bring it back.
+Features and changes that are not in v1. This file is the one place for deferred work; `spec.md` only points here. Each entry says why it was deferred and what it would take to bring it back.
+
+## Landscape layout
+
+The iPhone app is portrait-only. The Figma landscape frame (node 2008-2) is a different arrangement from the portrait layout, not a rotation of it: LCD and tuning rail on the left, volume and transport on the right, presets across the bottom. Landscape is deferred as its own project.
+
+## CarPlay additions
+
+- **Favorites tab:** a CarPlay tab for "station, any year" favorites. The Settings spec dropped any-year station favorites (CHI-6), so whether this tab is still wanted is an open decision.
+- **Tab title:** a "Stations · 1968" style title for the stations tab.
+- **Static in the car:** skip the static effect (CarPlay currently uses the same static crossfade as the phone).
+
+## Year-jump buttons
+
+"Same station, previous/next year" buttons were considered and deferred. Only KYA has multiple broadcasts per year, and most stations have one broadcast per year they cover.
+
+## Offline downloads
+
+Would mean storing audio on device.
+
+## iCloud sync
+
+Presets and settings stay on device in v1.
+
+## API backend and S3 + CloudFront
+
+Move from the static catalog on GitHub Pages to a small API backend (for example a serverless API + Postgres) once the catalog grows or search, sync or accounts are needed, and move hosting to S3 + CloudFront. The v1 design rule stays: clients reach the catalog only through a `CatalogRepository` interface, and the JSON uses the same shapes the API will return (`spec.md` §7.2).
+
+## Broad-crawl ingest
+
+A broad-crawl mode for the pipeline's discover stage, beyond the targeted per-station Internet Archive searches.
+
+## Android
+
+Native Kotlin, against the same catalog and schedules.
 
 ## Alarm clock radio
 

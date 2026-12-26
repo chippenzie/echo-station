@@ -28,7 +28,7 @@ Android (native) follows later.
 - Now-playing details: station, air date, DJ, source attribution.
 - Sleep timer. (The alarm-clock radio is deferred; see `future-work.md`.)
 - Lock screen and CarPlay controls.
-- **Deferred:** offline downloads (would mean storing audio on device).
+- Deferred features are listed in `future-work.md`.
 
 **UI direction:** a retro tuner dial for live mode (station dial plus year dial, static between stations); clean modern lists for the library and for CarPlay.
 
@@ -160,7 +160,7 @@ Built from CarPlay audio templates (`CPTabBarTemplate`, `CPListTemplate`, `CPNow
 - **Now Playing:** the standard template; the up-next and album/artist buttons are disabled. Next/previous step through stations in the current year, matching the phone (they wrap).
 - All three tabs rebuild when the station, year, power, presets, load state or available years change (`withObservationTracking` re-armed after every change; the tracking block must read every property the lists depend on, or tabs go stale).
 
-**Planned, not built:** a Favorites tab with "station, any year" favorites (needs the Favorites feature, M6); a "Stations · 1968" style tab title; skipping the static effect in the car (currently CarPlay uses the same static crossfade as the phone).
+**Planned, not built:** see `future-work.md`.
 
 ## 4d. Art direction
 **Direction: 70s hi-fi receiver.** Think of a high-end stereo receiver from the mid-70s: a brushed-silver faceplate, a long black-glass dial window with a backlit frequency scale, a white needle, and heavy machined knobs.
@@ -229,7 +229,7 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 ## 6. Platforms
 - iOS first, native (Swift/SwiftUI), **minimum iOS 26**, with CarPlay audio app support.
 - **iPhone only** (`TARGETED_DEVICE_FAMILY = 1`; there is no iPad layout, and an iPad target would force all four orientations for App Store Connect). On an iPad it runs in compatibility mode.
-- **iPhone is portrait-only** (`UISupportedInterfaceOrientations` in `Info.plist`). The Figma landscape frame (node 2008-2) is a different arrangement (LCD and tuning rail on the left, volume and transport on the right, presets across the bottom), not a rotation of the portrait layout, so landscape is deferred as its own project.
+- **iPhone is portrait-only** (`UISupportedInterfaceOrientations` in `Info.plist`). Landscape is deferred (see `future-work.md`).
 - Android later, native (Kotlin). Scheduling happens in the pipeline (later the API), so clients only look up precomputed schedules and both platforms behave identically by construction.
 
 ## 7. Architecture
@@ -242,8 +242,8 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 - **Clients:** fetch the manifest on launch, download the catalog when the version changes, fetch schedules for the station/year being played (cached), and look up what's on now. No scheduling logic on device.
 - **Audio:** always streamed straight from the archive's URLs. We never host, proxy or transcode audio. *(Spike 1 confirmed: archive.org returns HTTP 206 Partial Content on all tested files, so `AVPlayer` can seek to any byte offset directly. Time-to-audio from a cold seek is 1.5–4.0 s. No proxy or server-side caching is needed.)*
 
-### 7.2 Later: small API backend
-- Expected move once the catalog grows or search, sync or accounts are needed (e.g. serverless API + Postgres).
+### 7.2 API backend (deferred)
+- The move to an API backend is future work (see `future-work.md`).
 - **Design rule for v1:** clients reach the catalog only through a `CatalogRepository` interface, and the JSON uses the same shapes the API will return. Moving from the CDN to the API then changes one implementation, not the app.
 
 ### 7.3 iOS client (proposed)
@@ -489,10 +489,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - Submit.
 
 ### Later
-- API backend (§7.2) and move to S3 + CloudFront.
-- Broad-crawl ingest, iCloud sync for favorites.
-- Alarm clock radio (see `future-work.md`).
-- Android (native Kotlin) against the same catalog and schedules.
+See `future-work.md`.
 
 **Total to TestFlight #1:** about 55–75 h (M0–M3). **To full v1 on TestFlight:** about 125–175 h (M0–M6).
 
@@ -514,9 +511,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - **Known gaps and decisions pending (Dec 2026):**
   - **Break stitching** is off. To bring it back: make end-of-stream advance to the next entry on the *same* station (today `onFinished` calls `nextStation()`, which changes station), then construct the resolver with `includeBreaks: true`. Spots are short, so tune-time failures matter less once that works.
   - **End of a program** advances to the next *station* in the current year (not the next entry on the same station). This is intended: when a stream ends the listener keeps moving through the year's dial. It only matters for break stitching (above).
-  - **Year-jump buttons** ("same station, previous/next year") were considered and deferred; only KYA has multiple broadcasts per year, and most stations have one broadcast per year they cover.
-  - **Landscape layout** deferred (§6).
   - **Loading timeout / retry** TODO in §4b is still open.
   - **Catalog depth:** one broadcast for most station-years; more airchecks per station would make live mode feel less loop-like.
-  - **CarPlay:** decide whether to keep static in the car and when to add the Favorites tab.
+  - **CarPlay:** decide whether to keep static in the car and whether to add the Favorites tab (see `future-work.md`).
 - Milestones / build plan.
