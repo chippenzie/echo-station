@@ -34,7 +34,17 @@ A broad-crawl mode for the pipeline's discover stage, beyond the targeted per-st
 
 ## Android
 
-Native Kotlin, against the same catalog and schedules.
+Native Kotlin, against the same catalog and schedules. Scheduling happens in the pipeline (later the API), so clients only look up precomputed schedules and both platforms behave identically by construction. Until then, the shared parts (`/shared`, including the lookup golden fixtures) must stay platform-neutral.
+
+## Break stitching
+
+Breaks are switched off in the client: the schedules still contain jingle, commercial and static entries, but the resolver skips them (`includeBreaks: false`), so tuning in during a break plays the next program from its start (`spec.md` §4.1, §9.2).
+
+To bring it back:
+- Make end-of-stream advance to the next entry on the *same* station. Today `onFinished` calls `nextStation()`, which changes station. That is intended for programs, since the listener keeps moving through the year's dial, but it only matters once breaks are stitched in.
+- Construct the resolver with `includeBreaks: true`.
+
+Spots are short, so tune-time failures matter less once that works.
 
 ## Alarm clock radio
 

@@ -5,7 +5,7 @@
 ## 1. Overview
 A native iOS app (with CarPlay) that plays archived radio broadcasts from the 1960s and 1970s.
 Listeners either "tune in" to a station as if it were live, or browse and play individual broadcasts on demand.
-Android (native) follows later.
+Android is future work (see `future-work.md`).
 
 ## 2. Goals and non-goals
 **Goals**
@@ -16,7 +16,7 @@ Android (native) follows later.
 **Non-goals (v1)**
 - Hosting or uploading our own audio (content comes from public archives).
 - Social features.
-- Android (planned later, so the shared parts must stay platform-neutral).
+- Android (future work, see `future-work.md`; the shared parts must stay platform-neutral).
 
 ## 3. Users and audience
 - Phase 1: personal use and portfolio piece.
@@ -39,7 +39,7 @@ Android (native) follows later.
 - **Clock-mirrored with loop fallback:** at 6:49pm on a Tuesday, the station plays material that aired around a Tuesday evening in that station's era. When the archive has no match for that time slot, it fills from the station's general loop.
 - No skipping or seeking within a broadcast in live mode (seek buttons change stations; see §4b).
 - **Shared timeline for free:** schedules are precomputed by the pipeline and keyed to the local clock. Everyone tuned to the same station and year in the same time zone hears the same moment, with no streaming server.
-- **Breaks are switched off for now (decided Dec 2026):** the schedules still contain jingle/commercial/static entries, but the client skips them. Tuning in during a break plays the *next program from its start*, so every stream you hear is a real aircheck. Stitching ads and jingles back in is deferred (see §9.2 and §12).
+- **Breaks are switched off for now (decided Dec 2026):** the schedules still contain jingle/commercial/static entries, but the client skips them. Tuning in during a break plays the *next program from its start*, so every stream you hear is a real aircheck. Stitching ads and jingles back in is deferred (see `future-work.md`).
 
 ### 4.2 Library mode (on demand)
 - Browse and search broadcasts by station, year, city, DJ and type.
@@ -230,7 +230,7 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 - iOS first, native (Swift/SwiftUI), **minimum iOS 26**, with CarPlay audio app support.
 - **iPhone only** (`TARGETED_DEVICE_FAMILY = 1`; there is no iPad layout, and an iPad target would force all four orientations for App Store Connect). On an iPad it runs in compatibility mode.
 - **iPhone is portrait-only** (`UISupportedInterfaceOrientations` in `Info.plist`). Landscape is deferred (see `future-work.md`).
-- Android later, native (Kotlin). Scheduling happens in the pipeline (later the API), so clients only look up precomputed schedules and both platforms behave identically by construction.
+- Android is future work (see `future-work.md`). Scheduling happens in the pipeline (later the API), so clients only look up precomputed schedules and both platforms behave identically by construction.
 
 ## 7. Architecture
 ### 7.1 v1: static catalog, no server
@@ -509,8 +509,7 @@ See `future-work.md`.
   - **Spike 3 (alarmkit-stream) — DONE.** AlarmKit authorization (`.requestAuthorization()`) succeeds and returns `.authorized`. However, `AlarmManager.shared.schedule()` fails with `Error Domain=com.apple.AlarmKit.Alarm Code=0 "(null)"` — an internal framework error that fires before the documented `AlarmManager.AlarmError.maximumLimitReached` case would. Attempting to add an entitlement (`com.apple.developer.alarm`) was rejected by Xcode provisioning as "not a valid entitlement." **Conclusion:** AlarmKit requires an Apple-approved capability that is not available through the standard developer portal (similar to how CarPlay Audio required gated approval). The alarm clock feature in §9 must be redesigned for the near term: use `UNUserNotificationCenter` to fire a notification at the scheduled time; on tap, the app opens and immediately seeks to the right offset and plays. Apply for AlarmKit access as a follow-up once Apple makes the entitlement requestable. The `alarmUpdates` async sequence for auto-triggering audio on `.alerting` state remains the right long-term design.
   - **Spike 4 (whisper-time-checks) — DONE.** Ran whisper-cli 1.9.6 (base.en model) on the first 5 MB (~5 min) of 10 archive.org airchecks spanning KYA, WABC, CKLW, WCBS-FM, and KMPX (1965–1978). Results: 2 of 10 files had detected time checks (20%). Primary reason for misses: most KYA files begin with 5+ minutes of unbroken music — no DJ speech, nothing for Whisper to find. When DJ speech is present (WABC 1977), transcription accuracy is high: "W.A.B.C. Music time 12 minutes past five o'clock" transcribed verbatim. The regex patterns also missed several additional hits on WABC because DJs say times as words ("five oh five", "eight minutes past five") rather than digits — a systematic gap. **Conclusions:** (1) base.en model is accurate enough on 1970s broadcast-quality tape; small.en would help but isn't required. (2) The critical variable is where in the file DJ time checks occur — sampling only the first 5 min misses files that open with music. (3) The pipeline should sample multiple windows (e.g. 5–10 min intervals) rather than just the top. (4) Patterns must cover word-form times ("five oh five", "X minutes past/to Y"). (5) Manual reviewer confirmation remains necessary — Whisper is a first-pass triage tool, not a sole source of truth. Detection rate with multi-window sampling and improved patterns is estimated at 60–80%.
 - **Known gaps and decisions pending (Dec 2026):**
-  - **Break stitching** is off. To bring it back: make end-of-stream advance to the next entry on the *same* station (today `onFinished` calls `nextStation()`, which changes station), then construct the resolver with `includeBreaks: true`. Spots are short, so tune-time failures matter less once that works.
-  - **End of a program** advances to the next *station* in the current year (not the next entry on the same station). This is intended: when a stream ends the listener keeps moving through the year's dial. It only matters for break stitching (above).
+  - **End of a program** advances to the next *station* in the current year (not the next entry on the same station). This is intended: when a stream ends the listener keeps moving through the year's dial. It only matters for break stitching (see `future-work.md`).
   - **Loading timeout / retry** TODO in §4b is still open.
   - **Catalog depth:** one broadcast for most station-years; more airchecks per station would make live mode feel less loop-like.
   - **CarPlay:** decide whether to keep static in the car and whether to add the Favorites tab (see `future-work.md`).
