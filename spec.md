@@ -154,7 +154,7 @@ The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play
 - **Support:** two external links.
   - **Support archive.org:** opens the Internet Archive's [donation page](https://archive.org/donate).
   - **Support EchoStation:** opens [buymeacoffee.com/chippenzie](https://buymeacoffee.com/chippenzie).
-- **About:** credits, Internet Archive attribution, takedown contact, catalog version. The takedown contact tells rights holders to use **Report a stream** (copyright issue) in the Library tab, with a contact email as a fallback.
+- **About:** credits, Internet Archive attribution, takedown contact, catalog version. The takedown contact tells rights holders to use **Report a stream** (copyright issue) in the Library tab, with a contact email as a fallback. The catalog version and the app version and build number shown here are generated automatically (from the installed catalog and the app's build settings), never typed in by hand or updated by someone at release time.
 
 ## 4c. CarPlay
 Built from CarPlay audio templates (`CPTabBarTemplate`, `CPListTemplate`, `CPNowPlayingTemplate`). Live radio only; no library in the car. The CarPlay scene shares the phone's `RadioViewModel.shared`, so tuning, volume and the crossfade behave identically.
