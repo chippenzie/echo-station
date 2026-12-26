@@ -116,13 +116,13 @@ Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and 
 ### Now Playing (full screen, opened from station info)
 - Station artwork/logo, call sign, city, frequency.
 - Air date (shown with its precision, e.g. "Summer 1968" when only approximate) and DJ.
-- **Source:** "From the Internet Archive", with links to the item page and the uploader.
+- **Source:** "From the Internet Archive". The link to the archive.org page lives on each stream in the Library tab, not here.
 - Controls: live mode shows play/stop and previous/next station (no seeking within a broadcast), plus a favorite toggle; library mode adds scrubber, ±15 s and next part.
 - No "up next" or context notes in v1. The schedule lookup still returns what's next, but only so the app can prefetch it.
 
 ### Library tab
 Sections, top to bottom, with search at the top (station, DJ, city, year):
-- **Now playing:** the stream currently playing, listed with options to report it as broken or as a copyright issue.
+- **Now playing:** the stream currently playing.
 - **Featured:** a handful of hand-picked broadcasts (flag set in the review UI).
 - **By station:** station list → years → broadcasts.
 - **By year:** 1960–1979 → broadcasts.
@@ -130,6 +130,10 @@ Sections, top to bottom, with search at the top (station, DJ, city, year):
 - **Jingles & ads:** short clips, playable as a shuffled reel.
 
 A broadcast row shows station, date, DJ and duration. Tapping plays in library mode. Multi-part recordings show "Part 1 of 3" and continue automatically.
+
+**Stream actions:** every stream in the Library tab, in every section including Now playing, has a menu with two actions:
+- **View on archive.org:** opens the stream's Internet Archive item page (`sourcePage`).
+- **Report a stream:** report it as broken or as a copyright issue. This is the way for listeners and rights holders to raise a copyright concern.
 
 ### First launch
 A 3-step intro (skippable), then the dial:
@@ -150,7 +154,7 @@ The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play
 - **Support:** two external links.
   - **Support archive.org:** opens the Internet Archive's [donation page](https://archive.org/donate).
   - **Support EchoStation:** opens [buymeacoffee.com/chippenzie](https://buymeacoffee.com/chippenzie).
-- **About:** credits, Internet Archive attribution, takedown contact, catalog version.
+- **About:** credits, Internet Archive attribution, takedown contact, catalog version. The takedown contact tells rights holders to use **Report a stream** (copyright issue) in the Library tab, with a contact email as a fallback.
 
 ## 4c. CarPlay
 Built from CarPlay audio templates (`CPTabBarTemplate`, `CPListTemplate`, `CPNowPlayingTemplate`). Live radio only; no library in the car. The CarPlay scene shares the phone's `RadioViewModel.shared`, so tuning, volume and the crossfade behave identically.
@@ -421,7 +425,7 @@ GitHub Actions: Linux job for `/pipeline` (lint, typecheck, Vitest, schema valid
   - Does streaming from archive.org (not re-hosting) change anything?
   - Do tips count as commercial use?
 - **App Review prep:** Guideline 5.2.3 rejections that ask for "documentary evidence" of rights are common for radio/streaming apps. Prepare a review note explaining the content source and attribution, plus whatever documentation the legal review produces. Precedent: other Internet Archive client apps are on the App Store.
-- **Attribution:** every now-playing screen links to the archive item page (`sourcePage`) and the uploader. Add a takedown contact and a fast path to drop an item from the catalog (reject in review UI, then publish).
+- **Attribution:** every stream in the Library tab links to its archive item page (`sourcePage`) and can be reported as a copyright issue; Now Playing says "From the Internet Archive". Add a takedown contact and a fast path to drop an item from the catalog (reject in review UI, then publish).
 
 **Accounts:** none. Favorites and settings stay on device; iCloud sync later.
 
