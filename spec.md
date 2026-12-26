@@ -146,9 +146,7 @@ The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play
   - Presets also appear as one-tap buttons in CarPlay.
 - **Sleep timer:** a duration setting with options 15 / 30 / 45 / 60 / 90 min (default 30). Tapping the moon button on Now Playing starts the timer with this duration; tapping it again while the timer is running stops the timer. Audio fades out over the final minute, then stops. The timer is only started manually; it does not start on its own when the app is backgrounded.
 - **Scan time:** how long scan stays on a station before moving to the next. Options: 10 sec / 30 sec / 1 min / 5 min / 10 min / 30 min (default 10 sec).
-- **Tuning static:** volume slider and an off switch. *(Assumed.)*
 - **Support EchoStation:** tip jar.
-- **Analytics:** on/off (default on, anonymous). *(Assumed.)*
 - **About:** credits, Internet Archive attribution, takedown contact, catalog version.
 
 ## 4c. CarPlay
@@ -481,7 +479,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 - App switches from the bundled catalog to the published catalog (manifest + cache). Nightly link check in CI.
 
 ### M6 · Rest of v1 → TestFlight #2 (~30–40 h)
-- Library tab, full Now Playing, Settings (presets, sleep timer, static volume, tip jar, analytics, about), 3-step intro, accessibility pass. (App icon is already done.)
+- Library tab, full Now Playing, Settings (presets, sleep timer, scan time, tip jar, about), 3-step intro, accessibility pass. (App icon is already done.)
 - **TestFlight #2:** full v1 feature set, personal catalog.
 
 ### M7 · Public release track (time depends on legal review)
@@ -501,7 +499,6 @@ See `future-work.md`.
 - **Sparse coverage:** few airchecks exist for any given station, day and time, so the loop fallback will carry much of live mode.
 
 ## 12. Open questions
-- Settings marked *(Assumed)* in §4b.
 - Art direction: pick the specific wide technical sans; tune the amber values.
 - Legal review outcomes (§10b).
 - Spike results (§10c M0):
