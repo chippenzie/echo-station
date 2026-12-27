@@ -1,5 +1,5 @@
 {
-  "version": 2026122701,
+  "version": 2026122702,
   "stations": [
     {
       "id": "kya",
@@ -67,16 +67,6 @@
       "description": "New York's FM Top 40 — the progressive FM sister station riding the FM revolution."
     },
     {
-      "id": "top40-mix",
-      "kind": "curated",
-      "name": "EchoStation Top 40 Mix",
-      "eraStart": 1960,
-      "eraEnd": 1979,
-      "timeZone": "America/New_York",
-      "format": "Top 40 Mix",
-      "description": "A curated rotation of the best Top 40 airchecks from across the USA — no specific station, just the vibe of the era."
-    },
-    {
       "id": "khj",
       "kind": "historical",
       "name": "KHJ 930",
@@ -134,7 +124,7 @@
       "id": "kya-1967-09-22-p1",
       "archiveItemId": "KYA_San_Francisco_09-22-67",
       "partIndex": 0,
-      "stationIds": ["kya", "top40-mix"],
+      "stationIds": ["kya"],
       "type": "aircheck",
       "title": "KYA San Francisco — September 22, 1967 (Part 1)",
       "airDate": "1967-09-22",
@@ -237,7 +227,7 @@
     {
       "id": "wabc-1966-dan-ingram",
       "archiveItemId": "dan-ingram-compilation-wabc-1965-1966-scoped",
-      "stationIds": ["wabc", "top40-mix"],
+      "stationIds": ["wabc"],
       "type": "aircheck",
       "title": "WABC New York — Dan Ingram, 1965–66 (Scoped Compilation)",
       "airDate": "1966",
@@ -290,7 +280,7 @@
       "id": "cklw-1970-03-17-p1",
       "archiveItemId": "cklw-3-17-70-duke-roberts-pt.-1",
       "partIndex": 0,
-      "stationIds": ["cklw", "top40-mix"],
+      "stationIds": ["cklw"],
       "type": "aircheck",
       "title": "CKLW Windsor/Detroit — Duke Roberts, March 17, 1970 (Part 1)",
       "airDate": "1970-03-17",
@@ -393,7 +383,7 @@
       "id": "kya-1969-08-29-p1",
       "archiveItemId": "KYA_San_Francisco_08-29-69",
       "partIndex": 0,
-      "stationIds": ["kya", "top40-mix"],
+      "stationIds": ["kya"],
       "type": "aircheck",
       "title": "KYA San Francisco — August 29, 1969 (Part 1)",
       "airDate": "1969-08-29",
@@ -563,7 +553,7 @@
       "id": "khj-1966-04-26-p1",
       "archiveItemId": "khj-real-don-steele-4-26-66-unscoped",
       "partIndex": 0,
-      "stationIds": ["khj", "top40-mix"],
+      "stationIds": ["khj"],
       "type": "aircheck",
       "title": "93 KHJ Los Angeles — The Real Don Steele, April 26, 1966",
       "airDate": "1966-04-26",
@@ -614,7 +604,7 @@
       "id": "khj-1969-04-02-p1",
       "archiveItemId": "the-real-don-steele-1969-04-02-2nd-april",
       "partIndex": 0,
-      "stationIds": ["khj", "top40-mix"],
+      "stationIds": ["khj"],
       "type": "aircheck",
       "title": "93 KHJ Los Angeles — The Real Don Steele, April 2, 1969",
       "airDate": "1969-04-02",
@@ -784,7 +774,7 @@
       "id": "wls-1972-04-17-p1",
       "archiveItemId": "LarryLujackWLS19720417",
       "partIndex": 0,
-      "stationIds": ["wls", "top40-mix"],
+      "stationIds": ["wls"],
       "type": "aircheck",
       "title": "WLS Chicago — Larry Lujack & Gary Gears, April 17, 1972",
       "airDate": "1972-04-17",
@@ -801,7 +791,7 @@
       "id": "wrko-1971-11-15-p1",
       "archiveItemId": "1971-11-15-wrko-boston-dale-dorman",
       "partIndex": 0,
-      "stationIds": ["wrko", "top40-mix"],
+      "stationIds": ["wrko"],
       "type": "aircheck",
       "title": "WRKO Boston — Dale Dorman, November 15, 1971 (Part 1)",
       "airDate": "1971-11-15",
@@ -852,7 +842,7 @@
       "id": "wabc-1967-12-26-p1",
       "archiveItemId": "wabc-dan-ingram-12-26-67-top-100-unscoped",
       "partIndex": 0,
-      "stationIds": ["wabc", "top40-mix"],
+      "stationIds": ["wabc"],
       "type": "aircheck",
       "title": "WABC New York — Dan Ingram, December 26, 1967 (Top 100)",
       "airDate": "1967-12-26",
@@ -1038,7 +1028,7 @@
     {
       "id": "spot-1965-rambler",
       "archiveItemId": "55ad7b1a-7887-4288-9a35-e202f75f7d46",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Rambler radio spot (1965)",
       "airDate": "1965",
@@ -1055,7 +1045,7 @@
     {
       "id": "spot-1966-plymouth-barracuda",
       "archiveItemId": "1cb4aa8c-7910-46df-87f3-0748e110de18",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Plymouth Barracuda radio spot (1966)",
       "airDate": "1966",
@@ -1072,7 +1062,7 @@
     {
       "id": "spot-1966-beau-brummels-concert",
       "archiveItemId": "192450dc-e1b7-4ed8-86e5-84aced436e68",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "The Beau Brummels live concert spot (1966)",
       "airDate": "1966-04-12",
@@ -1089,7 +1079,7 @@
     {
       "id": "spot-1966-gretsch-rock-contest",
       "archiveItemId": "2fc55970-2fad-4579-8162-7707eb7e650b",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Gretsch Guitar National Teen Rock Contest spot (1966)",
       "airDate": "1966-09-15",
@@ -1106,7 +1096,7 @@
     {
       "id": "spot-1967-the-who-coca-cola",
       "archiveItemId": "9bf32945-c97b-4b01-875e-15fb2a677dc9",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "The Who for Coca-Cola (1967)",
       "airDate": "1967-06-15",
@@ -1123,7 +1113,7 @@
     {
       "id": "spot-1967-chicago-electric",
       "archiveItemId": "1bd4666a-3640-4eb7-b9be-555b42993896",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Chicago Electric Co. radio spot (1967)",
       "airDate": "1967-10-18",
@@ -1140,7 +1130,7 @@
     {
       "id": "spot-1968-ban-roll-on",
       "archiveItemId": "497cf95b-4668-4775-87c9-6ded0b77460e",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Harry Nilsson for Ban Roll-on (1968)",
       "airDate": "1968-04-22",
@@ -1157,7 +1147,7 @@
     {
       "id": "spot-1968-boyce-hart-coke",
       "archiveItemId": "ca355bd6-bad9-4359-87eb-29d2470ddce9",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Boyce and Hart for Coca-Cola (1968)",
       "airDate": "1968-05-10",
@@ -1174,7 +1164,7 @@
     {
       "id": "spot-1968-box-tops-coke",
       "archiveItemId": "ced938f0-f787-43b5-81da-626c9c1faed0",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "jingle",
       "title": "The Box Tops: Coca-Cola jingle (1968)",
       "airDate": "1968-05-15",
@@ -1191,7 +1181,7 @@
     {
       "id": "spot-1968-muntz-eight-track",
       "archiveItemId": "51776a6d-31d7-45f5-b566-d1ba4482eb19",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Muntz Cartridge City eight-track spot (1968)",
       "airDate": "1968-06-14",
@@ -1208,7 +1198,7 @@
     {
       "id": "spot-1969-steppenwolf-lp",
       "archiveItemId": "ec1ec3f1-f1c2-4c96-9aaa-966a892b070b",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Steppenwolf LP radio spot (1969)",
       "airDate": "1969-03-20",
@@ -1225,7 +1215,7 @@
     {
       "id": "spot-1969-neil-diamond-buick",
       "archiveItemId": "af64f551-8a8b-4c90-a2d9-eab5dae2b543",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Neil Diamond for Buick (1969)",
       "airDate": "1969",
@@ -1242,7 +1232,7 @@
     {
       "id": "spot-1974-golden-earring-coke",
       "archiveItemId": "1640601b-6c35-4b23-92f7-4d45a0788414",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Golden Earring for Coca-Cola (1974)",
       "airDate": "1974-05-10",
@@ -1323,7 +1313,7 @@
     {
       "id": "jingle-1973-jingle-1a",
       "archiveItemId": "jingles-1973",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "jingle",
       "title": "Alan Parker — Jingle 1A (TIM 1010, 1973)",
       "airDate": "1973",
@@ -1340,7 +1330,7 @@
     {
       "id": "jingle-1973-jingle-1b",
       "archiveItemId": "jingles-1973",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "jingle",
       "title": "Alan Parker — Jingle 1B (TIM 1010, 1973)",
       "airDate": "1973",
@@ -1357,7 +1347,7 @@
     {
       "id": "jingle-1973-jingle-2a",
       "archiveItemId": "jingles-1973",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "jingle",
       "title": "Alan Parker — Jingle 2A (TIM 1010, 1973)",
       "airDate": "1973",
@@ -1374,7 +1364,7 @@
     {
       "id": "jingle-1973-jingle-5",
       "archiveItemId": "jingles-1973",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "jingle",
       "title": "Alan Parker — Jingle 5 (TIM 1010, 1973)",
       "airDate": "1973",
@@ -1391,7 +1381,7 @@
     {
       "id": "jingle-1973-jingle-8",
       "archiveItemId": "jingles-1973",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "jingle",
       "title": "Alan Parker — Jingle 8 (TIM 1010, 1973)",
       "airDate": "1973",
@@ -1408,7 +1398,7 @@
     {
       "id": "jingle-1973-jingle-10a",
       "archiveItemId": "jingles-1973",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "jingle",
       "title": "Alan Parker — Jingle 10A (TIM 1010, 1973)",
       "airDate": "1973",
@@ -1425,7 +1415,7 @@
     {
       "id": "jingle-1974-steve-gray-1",
       "archiveItemId": "jingles-1974",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "jingle",
       "title": "Steve Gray — Jingle 1 (KPM 1145, 1974)",
       "airDate": "1974",
@@ -1442,7 +1432,7 @@
     {
       "id": "jingle-1974-steve-gray-2",
       "archiveItemId": "jingles-1974",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "jingle",
       "title": "Steve Gray — Jingle 2 (KPM 1145, 1974)",
       "airDate": "1974",
@@ -1459,7 +1449,7 @@
     {
       "id": "jingle-1974-steve-gray-3",
       "archiveItemId": "jingles-1974",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "jingle",
       "title": "Steve Gray — Jingle 3 (KPM 1145, 1974)",
       "airDate": "1974",
@@ -1476,7 +1466,7 @@
     {
       "id": "spot-1974-ronco-ice-cream-machine",
       "archiveItemId": "wrgb-commercial-the-ice-cream-machine-by-ronco-audio-dec-1974",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Ronco Ice Cream Machine (1974)",
       "airDate": "1974-12-15",
@@ -1493,7 +1483,7 @@
     {
       "id": "spot-1974-ronco-buttoneer",
       "archiveItemId": "wrgb-commercial-ronco-buttoneer-audio-dec-1974",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Ronco Buttoneer (1974)",
       "airDate": "1974-12-15",
@@ -1510,7 +1500,7 @@
     {
       "id": "spot-1974-ronco-candle-maker",
       "archiveItemId": "wrgb-commercial-roncos-candle-maker-audio-dec-1974",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Ronco's Candle Maker (1974)",
       "airDate": "1974-12-15",
@@ -1527,7 +1517,7 @@
     {
       "id": "spot-1977-ruby-60",
       "archiveItemId": "ruby-don-dunn",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Ruby film radio spot, 60 seconds (1977)",
       "airDate": "1977",
@@ -1544,7 +1534,7 @@
     {
       "id": "spot-1977-ruby-30",
       "archiveItemId": "ruby-don-dunn",
-      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "top40-mix", "khj", "kfrc", "wls", "wrko"],
+      "stationIds": ["kya", "wabc", "cklw", "kmpx", "wcbs-fm", "khj", "kfrc", "wls", "wrko"],
       "type": "commercial",
       "title": "Ruby film radio spot, 30 seconds (1977)",
       "airDate": "1977",

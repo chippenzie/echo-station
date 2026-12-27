@@ -95,16 +95,10 @@ import Testing
         let catalog = try await BundledCatalogRepository().loadCatalog()
         let broadcast = try #require(catalog.broadcasts.first { $0.id == "kya-1967-09-22-p1" })
         let kya = try #require(catalog.stations.first { $0.id == "kya" })
-        let mix = try #require(catalog.stations.first { $0.id == "top40-mix" })
 
         let stream = StationStream(year: 1967, station: kya, broadcast: broadcast)
         #expect(stream.stationName == "KYA")
         #expect(stream.location == "San Francisco, CA")
-
-        let curated = StationStream(year: 1967, station: mix, broadcast: broadcast)
-        #expect(curated.stationName == "EchoStation Top 40 Mix")
-        #expect(curated.location == nil)
-        #expect(curated.id != stream.id)
     }
 
     @Test func fileNameIsDecoded() async throws {
@@ -159,7 +153,7 @@ import Testing
     @Test func stationsInAYearAreSortedByName() async throws {
         let catalog = try await BundledCatalogRepository().loadCatalog()
         #expect(catalog.listings(for: 1970).map(\.name)
-            == ["CKLW", "EchoStation Top 40 Mix", "KFRC", "KHJ", "KYA", "WCBS-FM", "WLS"])
+            == ["CKLW", "KFRC", "KHJ", "KYA", "WCBS-FM", "WLS"])
         #expect(catalog.listings(for: 1965).map(\.name) == ["KHJ"])
         #expect(catalog.listings(for: 1975).isEmpty)
     }
@@ -186,11 +180,10 @@ import Testing
         #expect(catalog.listings(inCity: "Detroit, MI").map(\.id) == catalog.listings(inCity: "Windsor, ON").map(\.id))
     }
 
-    @Test func stationsAreSortedAndIncludeTheMix() async throws {
+    @Test func stationsAreSortedWithTheirYearCounts() async throws {
         let catalog = try await BundledCatalogRepository().loadCatalog()
         #expect(catalog.stationSummaries() == [
             StationSummary(id: "cklw", name: "CKLW", yearCount: 3),
-            StationSummary(id: "top40-mix", name: "EchoStation Top 40 Mix", yearCount: 6),
             StationSummary(id: "kfrc", name: "KFRC", yearCount: 4),
             StationSummary(id: "khj", name: "KHJ", yearCount: 7),
             StationSummary(id: "kmpx", name: "KMPX", yearCount: 2),
@@ -200,7 +193,14 @@ import Testing
             StationSummary(id: "wls", name: "WLS", yearCount: 4),
             StationSummary(id: "wrko", name: "WRKO", yearCount: 3),
         ])
-        #expect(catalog.listings(forStation: "top40-mix").map(\.year) == [1966, 1967, 1969, 1970, 1971, 1972])
+        #expect(catalog.listings(forStation: "cklw").map(\.year) == [1968, 1970, 1973])
+    }
+
+    @Test func presetsNeedAStationAndYearInTheCatalog() async throws {
+        let catalog = try await BundledCatalogRepository().loadCatalog()
+        #expect(catalog.has(StationPreset(stationId: "kya", year: 1970)))
+        #expect(!catalog.has(StationPreset(stationId: "kya", year: 1975)))
+        #expect(!catalog.has(StationPreset(stationId: "top40-mix", year: 1970)))
     }
 
     @Test func searchMatchesStationCityAndYear() async throws {
@@ -215,7 +215,6 @@ import Testing
         #expect(search("68") == search("1968"))
         #expect(search("new york 1970") == ["WCBS-FM 1970"])
         #expect(search("WCBS-FM 74") == ["WCBS-FM 1974"])
-        #expect(search("top 40 1966") == ["EchoStation Top 40 Mix 1966"])
         #expect(search("zzz").isEmpty)
         #expect(search(" , ").isEmpty)
     }
@@ -228,14 +227,13 @@ import Testing
     }
 
     @MainActor
-    @Test func curatedChannelsUseTheAllBand() async throws {
+    @Test func stationsUseTheBandOfTheirFrequency() async throws {
         let stations = try await BundledCatalogRepository().loadCatalog().stations
         func band(_ id: String) throws -> RadioViewModel.BandFilter {
             RadioViewModel.band(for: try #require(stations.first { $0.id == id }))
         }
         #expect(try band("kya") == .am)
         #expect(try band("kmpx") == .fm)
-        #expect(try band("top40-mix") == .all)
     }
 }
 

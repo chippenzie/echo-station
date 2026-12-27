@@ -70,7 +70,7 @@ final class CarPlayController {
             if let preset {
                 let name = vm.station(for: preset.stationId)?.name ?? preset.stationId
                 let item = CPListItem(text: "Preset \(n) · \(name)", detailText: "\(preset.year)")
-                item.isPlaying = vm.currentStation?.id == preset.stationId
+                item.isPlaying = vm.currentStation?.id == preset.stationId && vm.selectedYear == preset.year
                 item.handler = { [weak self] _, completion in
                     Task { @MainActor [weak self] in
                         await self?.vm.tuneToPreset(at: idx)

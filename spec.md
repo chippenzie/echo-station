@@ -34,7 +34,7 @@ Android is future work (see `future-work.md`).
 
 ## 4a. Listening modes
 ### 4.1 Live mode (the dial)
-- The listener picks a **year** (year dial) and a **station** (station dial). The station dial shows only stations with material for that year (± a small tolerance for curated channels).
+- The listener picks a **year** (year dial) and a **station** (station dial). The station dial shows only stations with material for that year.
 - The app drops them into whatever is "on air" right now.
 - **Clock-mirrored with loop fallback:** at 6:49pm on a Tuesday, the station plays material that aired around a Tuesday evening in that station's era. When the archive has no match for that time slot, it fills from the station's general loop.
 - No skipping or seeking within a broadcast in live mode (seek buttons change stations; see §4b).
@@ -82,12 +82,12 @@ Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and 
   - Fixed palette independent of decade/year: sage green face `#b1c28a`, dark green text `#263b29`, dark outer bezel `#0a0d0b`
 - **Air-date display rule (decided Dec 2026, universal):** wherever the app would show a broadcast's title, it shows the air date instead, formatted to the precision we actually know (`Broadcast.displayLabel` in the `Catalog` package): `exact` → "September 22, 1967"; `month` → "February 1968"; `year` → "1973"; `unknown` or missing date → falls back to the title. Applies to the LCD, `NowPlayingInfoView` and the lock-screen title. Month names follow the device language.
 - **Band filter button:** toggles between FM and AM only. FM shows the 88–108 MHz scale; AM shows the 520–1700 kHz scale.
-- **Tuning scale (decided in M2 UI work):** a fixed, non-scrolling frequency scale showing the entire active band (FM: 88–108 MHz; AM: 520–1700 kHz). A red vertical bar moves along the scale to mark the selected station's real frequency position. Station positions are shown as subtle accent-colored ticks on the rail. Tapping anywhere on the scale tunes to the nearest station. Curated channels (no real frequency) are excluded from the scale in the current implementation.
+- **Tuning scale (decided in M2 UI work):** a fixed, non-scrolling frequency scale showing the entire active band (FM: 88–108 MHz; AM: 520–1700 kHz). A red vertical bar moves along the scale to mark the selected station's real frequency position. Station positions are shown as subtle accent-colored ticks on the rail. Tapping anywhere on the scale tunes to the nearest station.
 - **Tuning feel:** tapping the scale or pressing prev/next snaps to the nearest station; the red bar animates to the new position with a spring transition. Every change of station fires a rigid haptic "detent" click (intensity 0.7).
 - **Seek buttons (◀◀ / ▶▶)** on either side of the knob jump to the previous/next station on the scale for the current year, like seek on a car radio:
   - **Three-phase crossfade** (decided in M2.3): Phase 1 (~0.25 s) fades the current station to silence while static noise fades in simultaneously; the outgoing stream is then cancelled (not merely paused) so a slow-loading stream can never start playing after the user has moved on. Phase 2 holds static while the new stream loads and seeks to the right offset (typically 1.5–4 s on archive.org). Phase 3 (~0.3 s) fades the new station in while static fades out. Static is generated locally (white noise, not streamed), so it plays instantly. Only one stream is ever playing at a time; rapid station changes are handled by a generation counter that cancels superseded load operations immediately.
   - **TODO (loading timeout):** archive.org streams occasionally stall indefinitely during Phase 2 — the stream never fires its `.readyToPlay` callback and the 10-second timeout is the only escape. This should be addressed with a shorter per-attempt timeout, retry logic, and/or a progress indicator so the user knows the stream is loading.
-  - ◀◀ steps toward the low end of the dial and ▶▶ toward the high end (AM ascending by frequency, then FM ascending, then curated channels).
+  - ◀◀ steps toward the low end of the dial and ▶▶ toward the high end (AM ascending by frequency, then FM ascending).
   - **On-screen buttons stop at the ends of the dial:** ◀◀ is disabled on the first station and ▶▶ on the last (so both are disabled when a year has one station). They do not wrap. *(Changed from the earlier "wraps around" design.)*
   - **Wrapping still exists elsewhere:** the lock-screen/headphone/CarPlay next/previous commands and the auto-advance when a stream finishes call the same view-model step, which wraps modulo the station count.
   - **Same behaviour everywhere:** next/previous on the lock screen, headphones and CarPlay step through stations in the current year, exactly like the on-screen buttons (`MPRemoteCommandCenter` next/previous track).
@@ -102,11 +102,11 @@ Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and 
 - **Scan mode (implemented in M2 via dedicated SCAN button):** when SCAN is active, the app steps through stations automatically — AM stations in ascending frequency order, then FM stations in ascending frequency order, within each year; then advances to the next year. Each station plays for a user-configurable dwell time (default 10 s). Pressing SCAN again stops scanning and stays on the current station. Years with no AM or FM stations are skipped.
 - **Preset buttons (Figma 2003:8, implemented in M2):** a row of 6 numbered buttons below the main controls. Each button saves a station + year pair.
   - **Save:** hold a button for 2 seconds while the radio is on. The pilot light blinks 3 times to confirm. The button border and pilot light take on the accent color of the saved station's year (not the currently browsed year).
-  - **Recall:** tap a saved button while the radio is on. If already tuned to that station, tap is a no-op.
+  - **Recall:** tap a saved button while the radio is on. If already tuned to that station and year, tap is a no-op; the same station in another year switches years.
   - **Erase:** hold a button for 2 seconds while the radio is off. The pilot light blinks 3 times to confirm erasure.
   - **Press feedback:** the accent border dims to the standard divider color while a finger is held down on a saved button, returning on lift.
   - **Radio off:** tapping a preset while off is a no-op.
-  - Presets persist across launches (`UserDefaults`, stored as `stationId:year`).
+  - Presets persist across launches (`UserDefaults`, stored as `stationId:year`). If a catalog update removes a preset's station or year, its slot shows as empty.
   - **Haptics:** a light "blip" on touch-down (intensity 0.6), a selection tick on recall, and a success notification on save/erase.
 - **ON/OFF power button** (decided in M2.3): a physical-style button labeled "ON" or "OFF" (like a vintage receiver). Pressing OFF cancels and releases any active or loading stream — not just pauses — so no background stream can start playing while the radio is off. Pressing ON re-tunes from scratch to the correct clock position; if the same broadcast is still on air it seeks into it, otherwise it loads a fresh stream. The dial and station info dim to 30% opacity while off. The LCD panel stays the same size in both states — "NOW PLAYING" always shows, stream content goes blank when off — to prevent layout shifts.
 - **Station info** under the dial: call sign, city, year, DJ and day part, when known. Tapping it opens Now Playing.
@@ -130,10 +130,10 @@ Two sections, top to bottom:
 - **Station browser:** a wizard with several ways to browse, one step at a time. Now Playing stays on top at every step, the step's title is the back button, and the browser keeps its place when you switch tabs.
   - **Search:** a field at the top of the browser's first step. Typing replaces the browse options with matching stations, one row for each year, sorted by station name and then year. Every word has to match the start of a word in the station's name or city, or the year ("1970", "197" or "70"), so "new york 1970" narrows to one city and year. Clearing the field brings the options back.
   - **By Year:** lists every year with content and how many stations it has. Choosing a year lists that year's stations, sorted alphabetically by the name shown.
-  - **By City:** lists every city with content and how many stations it has, alphabetically. Choosing a city lists its stations, one row for each year, sorted by station name and then year. A station that served two cities is listed under both (CKLW: Windsor, ON and Detroit, MI). Curated channels have no city, so they don't appear here.
-  - **By Station:** lists every station with content, alphabetically by the name shown, and how many years it has. Choosing a station lists its years, oldest first. Curated channels are included.
+  - **By City:** lists every city with content and how many stations it has, alphabetically. Choosing a city lists its stations, one row for each year, sorted by station name and then year. A station that served two cities is listed under both (CKLW: Windsor, ON and Detroit, MI).
+  - **By Station:** lists every station with content, alphabetically by the name shown, and how many years it has. Choosing a station lists its years, oldest first.
 
-**Station row:** a station looks the same everywhere in the Library tab. The row shows the year (in its decade's accent color), the station and its location. Curated channels have no location. In the browser, the row also has a **Listen** button, which tunes the radio to that station and year (turning it on if it is off, and stopping scan) without leaving the Library tab. It is live tuning, as on the dial: where a station has several recordings for the year, the clock decides which one plays. The button is lit and reads "Playing" for the current station.
+**Station row:** a station looks the same everywhere in the Library tab. The row shows the year (in its decade's accent color), the station and its location. In the browser, the row also has a **Listen** button, which tunes the radio to that station and year (turning it on if it is off, and stopping scan) without leaving the Library tab. It is live tuning, as on the dial: where a station has several recordings for the year, the clock decides which one plays. The button is lit and reads "Playing" for the current station.
 
 Tapping the row opens a dropdown with these details, repeated for each recording the station has that year (Now Playing shows only the one on air):
 - **Original Air Date:** shown at the precision we know, e.g. "December 22, 1965", "February 1968" or "1973". Left out if the recording is undated.
@@ -217,24 +217,21 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 **Recommended first slice:**
 - **KYA San Francisco**: the deepest dated run, a good stress test for the year dial and clock-mirrored matching.
 - **WABC New York**: iconic Top 40 station spanning both decades.
-- **"60s/70s Top 40" curated channel**: mixes everything approved, so live mode always has something to play while station coverage stays thin.
 - A pool of era jingles and commercials (PAMS jingles etc.) for breaks.
 
 ### 5.2 Scope
 - **Source:** public archives only (e.g. Internet Archive airchecks and collections). Audio streams from the source; we store metadata only.
 - **In scope:** music radio airchecks, news and special events, vintage commercials and jingles.
 - **Out of scope (v1):** old-time radio dramas.
-- **Stations:**
-  - *Historical stations*, built from airchecks of a real station (e.g. WABC New York, 1968).
-  - *Curated channels*, grouped by era or format and mixing many sources (e.g. "60s Top 40").
+- **Stations:** real stations only, built from their airchecks (e.g. WABC New York, 1968).
 - Commercials and jingles are meant to fill breaks between programs in live mode (see §9). **Currently disabled in the client** (§4.1); the clips stay in the catalog and still appear in the generated schedules.
 
 ### 5.3 Current catalog (hand-made, bundled; Dec 2026)
-`shared/catalog/catalog.json` (copied into the `Catalog` package) is the source of truth: **10 stations, 84 broadcasts**. Every audio URL was checked with a range request (HTTP 206), and every duration comes from the archive's file metadata.
+`shared/catalog/catalog.json` (copied into the `Catalog` package) is the source of truth: **9 stations, 84 broadcasts**. Every audio URL was checked with a range request (HTTP 206), and every duration comes from the archive's file metadata.
 
 | | |
 |---|---|
-| Stations (9 historical + 1 curated) | KYA 1260 kHz, WABC 770 kHz, CKLW 800 kHz, KHJ 930 kHz, KFRC 610 kHz, WLS 890 kHz, WRKO 680 kHz, KMPX 106.9 MHz, WCBS-FM 101.1 MHz, and the curated "Top 40 Mix" |
+| Stations (9) | KYA 1260 kHz, WABC 770 kHz, CKLW 800 kHz, KHJ 930 kHz, KFRC 610 kHz, WLS 890 kHz, WRKO 680 kHz, KMPX 106.9 MHz, WCBS-FM 101.1 MHz |
 | Program broadcasts | 53 airchecks, dated 1965–1979 (the catalog has no `news` or `special_event` items yet) |
 | Break clips | 18 commercials and 13 jingles, each a short single-file clip |
 
@@ -279,7 +276,7 @@ The pipeline tests, which also run in CI, fail if the catalog changed without a 
 
 **Implemented in M2 (Swift package decisions):**
 - Catalog JSON and schedule JSON files are embedded directly inside Swift packages as `Bundle.module` resources (not `Bundle.main`), avoiding the need to wire files through the Xcode project. `Catalog` package owns `catalog.json`; `NowPlayingResolver` package owns the per-station-year schedule files.
-- Station sorting on the dial: AM stations ordered by ascending frequency → FM stations ordered by ascending frequency → curated channels at the end. Curated channels have no frequency and sit in their own segment at the right end of the scale.
+- Station sorting on the dial: AM stations ordered by ascending frequency → FM stations ordered by ascending frequency.
 - Static noise for the tuning crossfade is generated on-device by `AVAudioEngine` + `AVAudioSourceNode` (white noise, amplitude ±0.12). No audio file is needed; it plays instantly at the start of a station switch.
 - `PlaybackController` exposes a `volume: Float` property and an `onPlaying` one-shot callback, used by the ViewModel to coordinate the three-phase crossfade without external state.
 - Session persistence uses `UserDefaults` keyed on station ID and year (not array index, which can shift if the catalog changes).
@@ -331,7 +328,7 @@ All times in a broadcast's **local time at its station**, stored with an IANA ti
 | field | type | notes |
 |---|---|---|
 | id | string | slug, e.g. `wabc-1968` |
-| kind | enum | `historical` or `curated` |
+| kind | enum | always `historical` for now; the format also allows `curated` (a mix from several stations), which nothing uses |
 | name | string | "WABC 77" |
 | callSign, city, frequency | string? | historical stations only |
 | eraStart, eraEnd | year | e.g. 1966–1969 |
@@ -345,7 +342,7 @@ All times in a broadcast's **local time at its station**, stored with an IANA ti
 | id | string | stable id (archive identifier + file) |
 | archiveItemId | string | Internet Archive item |
 | partIndex | int? | order within a multi-file item |
-| stationIds | [string] | historical station, plus any curated channels it appears on |
+| stationIds | [string] | the stations it belongs to; ads and jingles can belong to many |
 | type | enum | `aircheck`, `news`, `special_event`, `commercial`, `jingle` |
 | title | string | |
 | airDate | date? | may be unknown or approximate |
@@ -462,7 +459,7 @@ Monorepo skeleton (§10a), Xcode project (iOS 26), GitHub Actions running an emp
 4. **Whisper time-check accuracy:** ✓ DONE. See §12 spike results.
 
 ### M1 · Hand-made catalog + minimal scheduler (~8–12 h)
-- Hand-write `catalog.json` with ~20–40 real broadcasts: KYA, WABC, a few jingles/commercials, and the "60s/70s Top 40" channel.
+- Hand-write `catalog.json` with ~20–40 real broadcasts: KYA, WABC and a few jingles/commercials.
 - `/shared` JSON schemas for the catalog and schedules.
 - A minimal TypeScript schedule generator (§9.1) with its core tests. This later becomes the pipeline's scheduler, so live mode is real from the start.
 - Golden lookup fixtures (§10).

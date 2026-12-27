@@ -239,7 +239,9 @@ public final class RadioViewModel {
             let parts = raw.split(separator: ":", maxSplits: 1)
             guard parts.count == 2,
                   let year = Int(parts[1]) else { continue }
-            presets[i] = StationPreset(stationId: String(parts[0]), year: year)
+            let preset = StationPreset(stationId: String(parts[0]), year: year)
+            // A catalog update can remove a station or year. Leave its slot empty, not dead.
+            if catalog?.has(preset) == true { presets[i] = preset }
         }
     }
 
@@ -417,7 +419,8 @@ public final class RadioViewModel {
               let preset = presets[index],
               let catalog,
               let station = catalog.stations.first(where: { $0.id == preset.stationId }),
-              station.id != currentStation?.id else { return }
+              // The same station in another year is still a change.
+              station.id != currentStation?.id || preset.year != selectedYear else { return }
         selectedYear = preset.year
         bandFilter = Self.band(for: station)
         currentStationIndex = stationsForCurrentYear.firstIndex(where: { $0.id == preset.stationId }) ?? 0

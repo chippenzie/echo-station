@@ -112,7 +112,12 @@ extension CatalogDocument {
         return stations.flatMap(listings).filter { $0.matches(words) }.sorted(by: Self.nameThenYear)
     }
 
-    /// The stations with recordings, by name. Includes curated channels.
+    /// Whether there is still something to play for a saved preset.
+    func has(_ preset: StationPreset) -> Bool {
+        listings(forStation: preset.stationId).contains { $0.year == preset.year }
+    }
+
+    /// The stations with recordings, by name.
     func stationSummaries() -> [StationSummary] {
         stations.compactMap { station in
             let years = listings(for: station)

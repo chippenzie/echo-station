@@ -29,10 +29,9 @@ describe("catalog.json", () => {
     expect(valid).toBe(true);
   });
 
-  it("has at least one station of each kind", () => {
+  it("has at least one historical station", () => {
     const kinds = new Set(catalogData.stations.map((s: { kind: string }) => s.kind));
     expect(kinds.has("historical")).toBe(true);
-    expect(kinds.has("curated")).toBe(true);
   });
 
   it("every broadcast references only known station ids", () => {
