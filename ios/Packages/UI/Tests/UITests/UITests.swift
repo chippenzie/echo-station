@@ -151,77 +151,102 @@ import Testing
 
 @Suite struct StationListingTests {
     @Test func stationsInAYearAreSortedByName() async throws {
-        let catalog = try await BundledCatalogRepository().loadCatalog()
-        #expect(catalog.listings(for: 1970).map(\.name)
-            == ["CKLW", "KFRC", "KHJ", "KYA", "WCBS-FM", "WLS"])
-        #expect(catalog.listings(for: 1965).map(\.name) == ["KHJ"])
-        #expect(catalog.listings(for: 1975).isEmpty)
+        let index = try await StationIndex(BundledCatalogRepository().loadCatalog())
+        #expect(index.listings(for: 1970).map(\.name)
+            == ["CHUM", "CKLW", "KFRC", "KHJ", "KYA", "WBCN", "WCBS-FM", "WLS", "WNEW-FM"])
+        #expect(index.listings(for: 1965).map(\.name) == ["KHJ"])
+        #expect(index.listings(for: 1964).isEmpty)
     }
 
     @Test func citiesAreSortedAndSharedStationsAreInBoth() async throws {
-        let catalog = try await BundledCatalogRepository().loadCatalog()
-        #expect(catalog.cityListings() == [
-            CityListing(name: "Boston, MA", stationCount: 1),
-            CityListing(name: "Chicago, IL", stationCount: 1),
+        let index = try await StationIndex(BundledCatalogRepository().loadCatalog())
+        #expect(index.cities == [
+            CityListing(name: "Boston, MA", stationCount: 2),
+            CityListing(name: "Chicago, IL", stationCount: 2),
             CityListing(name: "Detroit, MI", stationCount: 1),
-            CityListing(name: "Los Angeles, CA", stationCount: 1),
-            CityListing(name: "New York, NY", stationCount: 2),
-            CityListing(name: "San Francisco, CA", stationCount: 3),
+            CityListing(name: "Los Angeles, CA", stationCount: 2),
+            CityListing(name: "Miami, FL", stationCount: 1),
+            CityListing(name: "New York, NY", stationCount: 4),
+            CityListing(name: "Philadelphia, PA", stationCount: 1),
+            CityListing(name: "Rosarito, Mexico", stationCount: 1),
+            CityListing(name: "San Francisco, CA", stationCount: 4),
+            CityListing(name: "Toronto, ON", stationCount: 1),
             CityListing(name: "Windsor, ON", stationCount: 1),
         ])
     }
 
-    @Test func cityListsStationsByNameThenYear() async throws {
-        let catalog = try await BundledCatalogRepository().loadCatalog()
-        #expect(catalog.listings(inCity: "New York, NY").map { "\($0.name) \($0.year)" } == [
-            "WABC 1966", "WABC 1967", "WABC 1971", "WABC 1973", "WABC 1977", "WABC 1978",
-            "WCBS-FM 1969", "WCBS-FM 1970", "WCBS-FM 1974", "WCBS-FM 1979",
+    @Test func cityListsStationsByYearThenName() async throws {
+        let index = try await StationIndex(BundledCatalogRepository().loadCatalog())
+        #expect(index.listings(inCity: "New York, NY").map { "\($0.name) \($0.year)" } == [
+            "WABC 1966", "WOR-FM 1966", "WABC 1967", "WNEW-FM 1967", "WOR-FM 1968",
+            "WCBS-FM 1969", "WNEW-FM 1969", "WOR-FM 1969", "WCBS-FM 1970", "WNEW-FM 1970",
+            "WABC 1971", "WNEW-FM 1971", "WOR-FM 1971", "WNEW-FM 1972", "WABC 1973", "WCBS-FM 1974",
+            "WNEW-FM 1975", "WNEW-FM 1976", "WABC 1977", "WABC 1978", "WCBS-FM 1979",
         ])
-        #expect(catalog.listings(inCity: "Detroit, MI").map(\.id) == catalog.listings(inCity: "Windsor, ON").map(\.id))
+        #expect(index.listings(inCity: "Detroit, MI").map(\.id) == index.listings(inCity: "Windsor, ON").map(\.id))
     }
 
     @Test func stationsAreSortedWithTheirYearCounts() async throws {
-        let catalog = try await BundledCatalogRepository().loadCatalog()
-        #expect(catalog.stationSummaries() == [
+        let index = try await StationIndex(BundledCatalogRepository().loadCatalog())
+        #expect(index.stations == [
+            StationSummary(id: "chum", name: "CHUM", yearCount: 3),
             StationSummary(id: "cklw", name: "CKLW", yearCount: 3),
             StationSummary(id: "kfrc", name: "KFRC", yearCount: 4),
             StationSummary(id: "khj", name: "KHJ", yearCount: 7),
+            StationSummary(id: "kmet", name: "KMET", yearCount: 6),
             StationSummary(id: "kmpx", name: "KMPX", yearCount: 2),
+            StationSummary(id: "ksan", name: "KSAN", yearCount: 6),
             StationSummary(id: "kya", name: "KYA", yearCount: 9),
             StationSummary(id: "wabc", name: "WABC", yearCount: 6),
+            StationSummary(id: "wbcn", name: "WBCN", yearCount: 3),
             StationSummary(id: "wcbs-fm", name: "WCBS-FM", yearCount: 4),
+            StationSummary(id: "wcfl", name: "WCFL", yearCount: 4),
+            StationSummary(id: "wibg", name: "WIBG", yearCount: 3),
             StationSummary(id: "wls", name: "WLS", yearCount: 4),
+            StationSummary(id: "wnew-fm", name: "WNEW-FM", yearCount: 7),
+            StationSummary(id: "wor-fm", name: "WOR-FM", yearCount: 4),
+            StationSummary(id: "wqam", name: "WQAM", yearCount: 3),
             StationSummary(id: "wrko", name: "WRKO", yearCount: 3),
+            StationSummary(id: "xerb", name: "XERB", yearCount: 4),
         ])
-        #expect(catalog.listings(forStation: "cklw").map(\.year) == [1968, 1970, 1973])
+        #expect(index.listings(forStation: "cklw").map(\.year) == [1968, 1970, 1973])
+    }
+
+    @Test func dialRunsFromAMToFMByFrequency() async throws {
+        let index = try await StationIndex(BundledCatalogRepository().loadCatalog())
+        #expect(index.dial(for: 1967).map(\.name) == [
+            "WQAM 560", "WABC 770", "KHJ 930", "WIBG 990", "WCFL 1000", "XERB 1090", "KYA 1260",
+            "WNEW-FM 102.7", "KMPX 106.9",
+        ])
+        #expect(index.years == Array(1965...1979))
     }
 
     @Test func presetsNeedAStationAndYearInTheCatalog() async throws {
-        let catalog = try await BundledCatalogRepository().loadCatalog()
-        #expect(catalog.has(StationPreset(stationId: "kya", year: 1970)))
-        #expect(!catalog.has(StationPreset(stationId: "kya", year: 1975)))
-        #expect(!catalog.has(StationPreset(stationId: "top40-mix", year: 1970)))
+        let index = try await StationIndex(BundledCatalogRepository().loadCatalog())
+        #expect(index.has(StationPreset(stationId: "kya", year: 1970)))
+        #expect(!index.has(StationPreset(stationId: "kya", year: 1964)))
+        #expect(!index.has(StationPreset(stationId: "top40-mix", year: 1970)))
     }
 
     @Test func searchMatchesStationCityAndYear() async throws {
-        let catalog = try await BundledCatalogRepository().loadCatalog()
+        let index = try await StationIndex(BundledCatalogRepository().loadCatalog())
         func search(_ query: String) -> [String] {
-            catalog.listings(matching: query).map { "\($0.name) \($0.year)" }
+            index.listings(matching: query).map { "\($0.name) \($0.year)" }
         }
         #expect(search("wrko") == ["WRKO 1971", "WRKO 1973", "WRKO 1978"])
-        #expect(search(" Boston, MA ") == search("wrko"))
+        #expect(search(" Boston, MA ") == ["WBCN 1970", "WBCN 1973", "WBCN 1974"] + search("wrko"))
         #expect(search("detroit") == ["CKLW 1968", "CKLW 1970", "CKLW 1973"])
-        #expect(search("1968") == ["CKLW 1968", "KHJ 1968", "KMPX 1968", "KYA 1968"])
+        #expect(search("1968") == ["CKLW 1968", "KHJ 1968", "KMET 1968", "KMPX 1968", "KSAN 1968", "KYA 1968", "WOR-FM 1968", "XERB 1968"])
         #expect(search("68") == search("1968"))
-        #expect(search("new york 1970") == ["WCBS-FM 1970"])
+        #expect(search("new york 1970") == ["WCBS-FM 1970", "WNEW-FM 1970"])
         #expect(search("WCBS-FM 74") == ["WCBS-FM 1974"])
         #expect(search("zzz").isEmpty)
         #expect(search(" , ").isEmpty)
     }
 
     @Test func listingHasEveryRecordingInDateOrder() async throws {
-        let catalog = try await BundledCatalogRepository().loadCatalog()
-        let kya = try #require(catalog.listings(for: 1969).first { $0.name == "KYA" })
+        let index = try await StationIndex(BundledCatalogRepository().loadCatalog())
+        let kya = try #require(index.listings(for: 1969).first { $0.name == "KYA" })
         #expect(kya.broadcasts.map(\.airDate) == ["1969-03-31", "1969-04-18", "1969-08-29", "1969-11-04"])
         #expect(Set(kya.streams.map(\.id)).count == 4)
     }

@@ -1,4 +1,4 @@
-# EchoStation: Spec (DRAFT v0.20)
+# EchoStation: Spec (DRAFT v0.22)
 
 > Status: spec complete enough to start M0. Remaining unknowns are listed in §12 and get resolved by the M0 spikes.
 
@@ -68,7 +68,7 @@ Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and 
    88          98              108         ← station at real freq; ┃ = red bar
         |◀◀      ( ◉ tune knob )      ▶▶|      ← seek buttons
 ```
-- **Year strip:** swipeable row listing only the years that have program material for at least one station (currently 1965–1979, with gaps). Changing the year rebuilds the scale with that year's stations.
+- **Year strip:** swipeable row listing only the years that have program material for at least one station (currently every year from 1965 to 1979). Changing the year rebuilds the scale with that year's stations.
   - **Station-aware underline (decided in M2 UI work):** every non-selected year in which the *currently tuned station* has content is underlined (a 1 pt line in the accent color, offset 3 pt below the numerals). The set updates whenever the station changes, so it reads as "where else can I hear this station".
   - **Year jumps keep your station:** tapping a year stays on the current station if it has content in that year (it plays that year's broadcast); otherwise it falls back to the first station on that year's dial (lowest AM frequency). The CarPlay year drill-down picks a specific station and is unaffected.
 - **LCD display panel** (decided in M2 UI work, sits between year strip and dial): a physical sage-green LCD in a dark bezel showing:
@@ -130,7 +130,7 @@ Two sections, top to bottom:
 - **Station browser:** a wizard with several ways to browse, one step at a time. Now Playing stays on top at every step, the step's title is the back button, and the browser keeps its place when you switch tabs.
   - **Search:** a field at the top of the browser's first step. Typing replaces the browse options with matching stations, one row for each year, sorted by station name and then year. Every word has to match the start of a word in the station's name or city, or the year ("1970", "197" or "70"), so "new york 1970" narrows to one city and year. Clearing the field brings the options back.
   - **By Year:** lists every year with content and how many stations it has. Choosing a year lists that year's stations, sorted alphabetically by the name shown.
-  - **By City:** lists every city with content and how many stations it has, alphabetically. Choosing a city lists its stations, one row for each year, sorted by station name and then year. A station that served two cities is listed under both (CKLW: Windsor, ON and Detroit, MI).
+  - **By City:** lists every city with content and how many stations it has, alphabetically. Choosing a city lists its stations, one row for each year, sorted by year and then station name. A station that served two cities is listed under both (CKLW: Windsor, ON and Detroit, MI).
   - **By Station:** lists every station with content, alphabetically by the name shown, and how many years it has. Choosing a station lists its years, oldest first.
 
 **Station row:** a station looks the same everywhere in the Library tab. The row shows the year (in its decade's accent color), the station and its location. In the browser, the row also has a **Listen** button, which tunes the radio to that station and year (turning it on if it is off, and stopping scan) without leaving the Library tab. It is live tuning, as on the dial: where a station has several recordings for the year, the clock decides which one plays. The button is lit and reads "Playing" for the current station.
@@ -227,18 +227,19 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 - Commercials and jingles are meant to fill breaks between programs in live mode (see §9). **Currently disabled in the client** (§4.1); the clips stay in the catalog and still appear in the generated schedules.
 
 ### 5.3 Current catalog (hand-made, bundled; Dec 2026)
-`shared/catalog/catalog.json` (copied into the `Catalog` package) is the source of truth: **9 stations, 84 broadcasts**. Every audio URL was checked with a range request (HTTP 206), and every duration comes from the archive's file metadata.
+`shared/catalog/catalog.json` (copied into the `Catalog` package) is the source of truth: **19 stations, 152 broadcasts**. Every audio URL was checked with a range request (HTTP 206), and every duration comes from the archive's file metadata.
 
 | | |
 |---|---|
-| Stations (9) | KYA 1260 kHz, WABC 770 kHz, CKLW 800 kHz, KHJ 930 kHz, KFRC 610 kHz, WLS 890 kHz, WRKO 680 kHz, KMPX 106.9 MHz, WCBS-FM 101.1 MHz |
-| Program broadcasts | 53 airchecks, dated 1965–1979 (the catalog has no `news` or `special_event` items yet) |
+| AM stations (12) | WQAM 560, KFRC 610, WRKO 680, WABC 770, CKLW 800, WLS 890, KHJ 930, WIBG 990, WCFL 1000, CHUM 1050, XERB 1090, KYA 1260 (kHz) |
+| FM stations (7) | KMET 94.7, KSAN 94.9, WOR-FM 98.7, WCBS-FM 101.1, WNEW-FM 102.7, WBCN 104.1, KMPX 106.9 (MHz) |
+| Program broadcasts | 121 airchecks, dated 1965–1979 (the catalog has no `news` or `special_event` items yet) |
 | Break clips | 18 commercials and 13 jingles, each a short single-file clip |
 
 **Catalog version:** `YYYYMMDD##`, stored as an integer: the date of the update, then a count that starts at `01` each day (`2026122701`, then `2026122702` for a second update on the same day). Versions only go up. **Every change to `catalog.json` gets a new version.** After editing `shared/catalog/catalog.json`, run `pnpm update-catalog` in `pipeline/`; never edit the version by hand. The command:
 1. sets the next version if the content changed (running it again without edits changes nothing), and records the version with a hash of the content in `shared/catalog/catalog.lock.json`
 2. regenerates `shared/schedules/`; only the schedules whose own recordings or break clips changed come out different (§9.1)
-3. copies the catalog and schedules into the iOS packages
+3. copies the catalog and schedules into the iOS packages. The app's schedules are compressed (raw DEFLATE, `kya-1967.json.deflate`), because they shrink to about a twentieth of the size; the ones in `shared/schedules/` stay readable
 
 The pipeline tests, which also run in CI, fail if the catalog changed without a new version, or if the schedules or the app's copies are out of date. Settings → About reads the version from the installed catalog, so it always shows the current one.
 
@@ -246,7 +247,7 @@ The pipeline tests, which also run in CI, fail if the catalog changed without a 
 - Frequency strings are "1260 kHz" / "106.9 MHz"; the band (AM/FM) is derived from the unit.
 - **Break-clip rule:** a break spot plays an *entire* archive file, so break items must be short single-file clips (vintage commercial/promo reels were cut down to individual spots; jingle packs are instrumental). Generic spots are tagged to all stations; a few are station-specific (WRKO, KHJ). The scheduler picks break spots from within ±2 years of the schedule year and needs `airDate` set on them.
 - **Rights notes:** several 1960s spots use modern brand names (Coca-Cola, Buick, Rambler); the Ronco clips are audio from a TV broadcast. Check these against App Review before any public release.
-- **Coverage gaps checked:** WJMK (Chicago, 104.3) has nothing on archive.org from 1960–79; its material starts in 1985 (a "Chicago Radio Reunion" with ex-WLS/WCFL personalities) and the rest is 1990s–2010s oldies. WCFL is the natural Chicago rival to add if wanted.
+- **Coverage gaps checked:** WJMK (Chicago, 104.3) has nothing on archive.org from 1960–79; its material starts in 1985 (a "Chicago Radio Reunion" with ex-WLS/WCFL personalities) and the rest is 1990s–2010s oldies.
 
 ## 6. Platforms
 - iOS first, native (Swift/SwiftUI), **minimum iOS 26**, with CarPlay audio app support.
@@ -272,6 +273,7 @@ The pipeline tests, which also run in CI, fail if the catalog changed without a 
 - Swift + SwiftUI, AVFoundation (`AVPlayer`/`AVQueuePlayer`) for streaming, `MPNowPlayingInfoCenter` + `MPRemoteCommandCenter` for the lock screen.
 - CarPlay via the CarPlay audio app templates (`CPListTemplate`, `CPNowPlayingTemplate`).
 - Local persistence for the cached catalog and favorites (SwiftData).
+- Station lists come from `StationIndex`, built once when the catalog loads, so screens never go through the whole catalog.
 - Modules: `Catalog` (repository + cache, incl. schedules), `NowPlayingResolver` (schedule lookup), `Playback`, `UI`, `CarPlay`.
 
 **Implemented in M2 (Swift package decisions):**
@@ -412,6 +414,7 @@ nowPlaying(schedule, listenerLocalDateTime) -> (entry, offsetSec, upNext[])
 - **Pipeline:** parser unit tests against a corpus of real archive identifiers/titles (e.g. `KYA_San_Francisco_06-05-70`, `kfrc-san-francisco-rick-shaw-1-17-77`) with expected fields; time-check extractor tests over sample transcript snippets ("it's 7:15", "quarter past seven", "twelve minutes before eight") incl. AM/PM inference; publish dry-run tests (schema-valid output, correct diff); `PublishTarget` contract tests; a nightly link checker for audio URLs.
 - **Playback:** integration tests with a local test audio server (seek, failure skip, interruptions); manual checklist for lock screen and CarPlay (CarPlay Simulator).
 - **UI:** a few XCUITest smoke flows (tune dial, change year, favorite, open library item); snapshot tests for the dial.
+- **Catalog size:** `CatalogPerformanceTests` (UI package) times the app's work with the bundled station lists at today's size and at 10 and 50 times that, and prints a table. It fails if, with 10 times the stations, a screen's lists take longer than one frame (16 ms) or the launch work takes longer than 100 ms. On a real iPhone, the app logs how long it takes to sort the catalog and read each schedule (Console app, category "Performance").
 
 ## 10a. Repo and CI
 Monorepo:

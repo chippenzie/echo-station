@@ -2,13 +2,14 @@
 // Run after every edit to shared/catalog/catalog.json (`pnpm update-catalog`). It:
 //   1. gives the catalog a new version (YYYYMMDD##) if its content changed
 //   2. regenerates the schedules in shared/schedules/ that the edit affects
-//   3. copies the catalog and schedules into the iOS app
+//   3. copies the catalog and schedules into the iOS app, with the schedules compressed
 // Running it again with no edits changes nothing.
 
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  catalogContentHash, nextCatalogVersion, readScheduleFiles, scheduleFiles, type CatalogLock,
+  COMPRESSED_SUFFIX, catalogContentHash, compressSchedule, nextCatalogVersion, readCompressedScheduleFiles,
+  readScheduleFiles, scheduleFiles, type CatalogLock,
 } from "./catalog-release.js";
 import { APP_CATALOG_PATH, APP_SCHEDULES_DIR, CATALOG_LOCK_PATH, CATALOG_PATH, SCHEDULES_DIR } from "./paths.js";
 import type { Catalog } from "./types.js";
@@ -36,17 +37,25 @@ if (lock?.contentHash === contentHash && lock.version === catalog.version) {
 // Everything is worked out before anything is written, so a bad catalog changes no files.
 const currentSchedules = readScheduleFiles(SCHEDULES_DIR);
 const schedules = scheduleFiles(catalog, currentSchedules);
+const appSchedules = readCompressedScheduleFiles(APP_SCHEDULES_DIR);
 const changed = [...schedules].filter(([name, contents]) => currentSchedules.get(name) !== contents);
 
 writeFileSync(CATALOG_PATH, text);
 writeFileSync(APP_CATALOG_PATH, text);
 writeFileSync(CATALOG_LOCK_PATH, JSON.stringify({ version: catalog.version, contentHash }, null, 2) + "\n");
-for (const dir of [SCHEDULES_DIR, APP_SCHEDULES_DIR]) {
-  for (const [name, contents] of schedules) writeFileSync(join(dir, name), contents);
-  // Schedules for a station and year that no longer has recordings.
-  for (const name of readScheduleFiles(dir).keys()) {
-    if (!schedules.has(name)) rmSync(join(dir, name));
+for (const [name, contents] of schedules) {
+  writeFileSync(join(SCHEDULES_DIR, name), contents);
+  // Only when the contents differ: another version of zlib can compress the same text to other bytes.
+  if (appSchedules.get(name) !== contents) {
+    writeFileSync(join(APP_SCHEDULES_DIR, name + COMPRESSED_SUFFIX), compressSchedule(contents));
   }
+}
+// Schedules for a station and year that no longer has recordings.
+for (const name of currentSchedules.keys()) {
+  if (!schedules.has(name)) rmSync(join(SCHEDULES_DIR, name));
+}
+for (const name of appSchedules.keys()) {
+  if (!schedules.has(name)) rmSync(join(APP_SCHEDULES_DIR, name + COMPRESSED_SUFFIX));
 }
 console.log(`Catalog version ${catalog.version}, copied into the iOS app`);
 console.log(`${changed.length} of ${schedules.size} schedules changed${changed.map(([name]) => `\n  ${name}`).join("")}`);

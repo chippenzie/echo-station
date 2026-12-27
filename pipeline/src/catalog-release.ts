@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { generateSchedule } from "./scheduler/index.js";
 import type { Catalog, Schedule } from "./types.js";
 
@@ -82,4 +83,21 @@ export function scheduleFiles(catalog: Catalog, current: ReadonlyMap<string, str
 export function readScheduleFiles(dir: string): Map<string, string> {
   const names = readdirSync(dir).filter(name => /-\d{4}\.json$/.test(name)).sort();
   return new Map(names.map(name => [name, readFileSync(join(dir, name), "utf-8")]));
+}
+
+/** Added to a schedule's file name in the app, where schedules are compressed: kya-1967.json.deflate. */
+export const COMPRESSED_SUFFIX = ".deflate";
+
+/** Raw DEFLATE, which iOS reads as `NSData.CompressionAlgorithm.zlib`. */
+export function compressSchedule(contents: string): Buffer {
+  return deflateRawSync(contents, { level: 9 });
+}
+
+/** The compressed schedule files in a folder, as file name without the suffix → decompressed contents. */
+export function readCompressedScheduleFiles(dir: string): Map<string, string> {
+  const names = readdirSync(dir).filter(name => name.endsWith(COMPRESSED_SUFFIX)).sort();
+  return new Map(names.map(name => [
+    name.slice(0, -COMPRESSED_SUFFIX.length),
+    inflateRawSync(readFileSync(join(dir, name))).toString("utf-8"),
+  ]));
 }

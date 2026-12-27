@@ -70,7 +70,11 @@ public final class RadioViewModel {
     public private(set) var sleepMinutesRemaining: Int?
     public var isSleepTimerRunning: Bool { sleepMinutesRemaining != nil }
 
-    private var catalog: CatalogDocument?
+    private var catalog: CatalogDocument? {
+        didSet { index = PerformanceLog.measure("Sort catalog") { catalog.map(StationIndex.init) } }
+    }
+    /// Which stations have recordings in which years, for every list on screen.
+    private var index: StationIndex?
     private let staticNoise = StaticNoisePlayer()
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var sleepTask: Task<Void, Never>?
@@ -88,44 +92,20 @@ public final class RadioViewModel {
     // MARK: Computed
 
     public var stationsForCurrentYear: [Station] {
-        guard let catalog else { return [] }
-        let programTypes: Set<BroadcastType> = [.aircheck, .news, .specialEvent]
-        var stationYears: [String: Set<Int>] = [:]
-        for b in catalog.broadcasts where programTypes.contains(b.type) {
-            guard let year = b.airDate.flatMap({ Int($0.prefix(4)) }) else { continue }
-            for sid in b.stationIds { stationYears[sid, default: []].insert(year) }
-        }
-        let all = catalog.stations.filter { stationYears[$0.id]?.contains(selectedYear) == true }
-        let matched: [Station]
-        switch bandFilter {
-        case .all: matched = all
-        case .fm:  matched = all.filter { $0.frequency?.hasSuffix("MHz") == true }
-        case .am:  matched = all.filter { $0.frequency?.hasSuffix("kHz") == true }
-        }
-        return matched.sorted { lhs, rhs in
-            bandOrder(lhs) == bandOrder(rhs)
-                ? (parsedFreq(lhs) ?? 0) < (parsedFreq(rhs) ?? 0)
-                : bandOrder(lhs) < bandOrder(rhs)
+        let all = stations(for: selectedYear)
+        return switch bandFilter {
+        case .all: all
+        case .fm: all.filter { $0.frequency?.hasSuffix("MHz") == true }
+        case .am: all.filter { $0.frequency?.hasSuffix("kHz") == true }
         }
     }
 
-    public var availableYears: [Int] {
-        guard let catalog else { return [] }
-        let programTypes: Set<BroadcastType> = [.aircheck, .news, .specialEvent]
-        return Array(Set(
-            catalog.broadcasts
-                .filter { programTypes.contains($0.type) }
-                .compactMap { $0.airDate.flatMap { Int($0.prefix(4)) } }
-        )).sorted()
-    }
+    public var availableYears: [Int] { index?.years ?? [] }
 
     /// Years in which the currently tuned station has program content.
     public var yearsForCurrentStation: Set<Int> {
-        guard let catalog, let id = currentStation?.id else { return [] }
-        let programTypes: Set<BroadcastType> = [.aircheck, .news, .specialEvent]
-        return Set(catalog.broadcasts
-            .filter { programTypes.contains($0.type) && $0.stationIds.contains(id) }
-            .compactMap { $0.airDate.flatMap { Int($0.prefix(4)) } })
+        guard let id = currentStation?.id else { return [] }
+        return Set(listings(forStation: id).map(\.year))
     }
 
     public var currentStation: Station? {
@@ -149,27 +129,27 @@ public final class RadioViewModel {
 
     /// The stations with recordings from a year, by name, for the Library tab.
     func listings(for year: Int) -> [StationListing] {
-        catalog?.listings(for: year) ?? []
+        index?.listings(for: year) ?? []
     }
 
     /// Every station and year we have for a city, for the Library tab.
     func listings(inCity city: String) -> [StationListing] {
-        catalog?.listings(inCity: city) ?? []
+        index?.listings(inCity: city) ?? []
     }
 
-    var cityListings: [CityListing] { catalog?.cityListings() ?? [] }
+    var cityListings: [CityListing] { index?.cities ?? [] }
 
     /// Every year we have for a station, for the Library tab.
     func listings(forStation id: String) -> [StationListing] {
-        catalog?.listings(forStation: id) ?? []
+        index?.listings(forStation: id) ?? []
     }
 
     /// The stations and years that match a search, for the Library tab.
     func listings(matching query: String) -> [StationListing] {
-        catalog?.listings(matching: query) ?? []
+        index?.listings(matching: query) ?? []
     }
 
-    var stationSummaries: [StationSummary] { catalog?.stationSummaries() ?? [] }
+    var stationSummaries: [StationSummary] { index?.stations ?? [] }
 
     func isPlaying(_ listing: StationListing) -> Bool {
         isPowered && selectedYear == listing.year && currentStation?.id == listing.station.id
@@ -188,21 +168,9 @@ public final class RadioViewModel {
     /// Version of the installed catalog; nil until it has loaded.
     public var catalogVersion: Int? { catalog?.version }
 
+    /// The stations with recordings from a year, in dial order.
     public func stations(for year: Int) -> [Station] {
-        guard let catalog else { return [] }
-        let programTypes: Set<BroadcastType> = [.aircheck, .news, .specialEvent]
-        var stationYears: [String: Set<Int>] = [:]
-        for b in catalog.broadcasts where programTypes.contains(b.type) {
-            guard let y = b.airDate.flatMap({ Int($0.prefix(4)) }) else { continue }
-            for sid in b.stationIds { stationYears[sid, default: []].insert(y) }
-        }
-        return catalog.stations
-            .filter { stationYears[$0.id]?.contains(year) == true }
-            .sorted { lhs, rhs in
-                bandOrder(lhs) == bandOrder(rhs)
-                    ? (parsedFreq(lhs) ?? 0) < (parsedFreq(rhs) ?? 0)
-                    : bandOrder(lhs) < bandOrder(rhs)
-            }
+        index?.dial(for: year) ?? []
     }
 
     // MARK: Persistence
@@ -241,7 +209,7 @@ public final class RadioViewModel {
                   let year = Int(parts[1]) else { continue }
             let preset = StationPreset(stationId: String(parts[0]), year: year)
             // A catalog update can remove a station or year. Leave its slot empty, not dead.
-            if catalog?.has(preset) == true { presets[i] = preset }
+            if index?.has(preset) == true { presets[i] = preset }
         }
     }
 
@@ -347,6 +315,12 @@ public final class RadioViewModel {
 
     // MARK: Load
 
+    /// Uses a catalog directly, without loading or tuning. For tests and benchmarks.
+    convenience init(catalog: CatalogDocument) {
+        self.init()
+        self.catalog = catalog
+    }
+
     public func load() async {
         guard !loadStarted else { return }
         loadStarted = true
@@ -448,32 +422,13 @@ public final class RadioViewModel {
     }
 
     public func randomStation() async {
-        guard let catalog else { return }
-
-        // Build the full cross-year pool: same broadcast-type filter as stationsForCurrentYear.
-        let programTypes: Set<BroadcastType> = [.aircheck, .news, .specialEvent]
-        var stationYears: [String: Set<Int>] = [:]
-        for b in catalog.broadcasts where programTypes.contains(b.type) {
-            guard let year = b.airDate.flatMap({ Int($0.prefix(4)) }) else { continue }
-            for sid in b.stationIds { stationYears[sid, default: []].insert(year) }
-        }
-
-        // Flatten into (year, stationId) pairs, excluding the current combo.
-        let currentId = currentStation?.id ?? ""
-        var candidates: [(year: Int, stationId: String)] = []
-        for (stationId, years) in stationYears {
-            for year in years where year != selectedYear || stationId != currentId {
-                candidates.append((year: year, stationId: stationId))
-            }
-        }
-
-        guard let pick = candidates.randomElement(),
-              let station = catalog.stations.first(where: { $0.id == pick.stationId }) else { return }
+        let current = currentStation.map { StationPreset(stationId: $0.id, year: selectedYear) }
+        guard let pick = index?.randomListing(except: current) else { return }
 
         selectedYear = pick.year
-        bandFilter = Self.band(for: station)
+        bandFilter = Self.band(for: pick.station)
 
-        currentStationIndex = stationsForCurrentYear.firstIndex(where: { $0.id == pick.stationId }) ?? 0
+        currentStationIndex = stationsForCurrentYear.firstIndex(where: { $0.id == pick.station.id }) ?? 0
         savePosition()
         await tuneCrossfade()
     }
@@ -580,8 +535,7 @@ public final class RadioViewModel {
                   let catalog,
                   let station = currentStation,
                   let tz = TimeZone(identifier: station.timeZone),
-                  let schedule = try? BundledScheduleRepository().loadSchedule(
-                      stationId: station.id, year: selectedYear) else {
+                  let schedule = loadSchedule(for: station) else {
                 await tuneInstant()
                 return
             }
@@ -656,6 +610,13 @@ public final class RadioViewModel {
         sleepGain = 1
     }
 
+    /// What a station plays in the selected year; nil if there is nothing.
+    private func loadSchedule(for station: Station) -> Schedule? {
+        PerformanceLog.measure("Load schedule") {
+            try? BundledScheduleRepository().loadSchedule(stationId: station.id, year: selectedYear)
+        }
+    }
+
     // MARK: Tuning — instant (initial load, no crossfade)
 
     private func tuneInstant() async {
@@ -665,8 +626,7 @@ public final class RadioViewModel {
 
         guard let catalog, let station = currentStation,
               let tz = TimeZone(identifier: station.timeZone),
-              let schedule = try? BundledScheduleRepository().loadSchedule(
-                  stationId: station.id, year: selectedYear) else { return }
+              let schedule = loadSchedule(for: station) else { return }
 
         let resolver = NowPlayingResolver(schedule: schedule, catalog: catalog)
         guard let result = resolver.nowPlaying(at: Date(), timeZone: tz) else { return }
@@ -723,8 +683,7 @@ public final class RadioViewModel {
         // Resolve the new station
         guard let catalog, let station = currentStation,
               let tz = TimeZone(identifier: station.timeZone),
-              let schedule = try? BundledScheduleRepository().loadSchedule(
-                  stationId: station.id, year: selectedYear) else {
+              let schedule = loadSchedule(for: station) else {
             await linearFade(from: 1, to: 0, over: 0.3) { [weak self] v in
                 self?.staticNoise.volume = v
             }
@@ -795,20 +754,6 @@ public final class RadioViewModel {
             step(start + (end - start) * Float(i) / Float(n))
             if i < n { try? await Task.sleep(nanoseconds: dt) }
         }
-    }
-
-    // MARK: Sorting helpers
-
-    private func bandOrder(_ station: Station) -> Int {
-        switch station.kind {
-        case .historical: return station.frequency?.hasSuffix("kHz") == true ? 0 : 1
-        case .curated:    return 2
-        }
-    }
-
-    private func parsedFreq(_ station: Station) -> Double? {
-        guard let first = station.frequency?.components(separatedBy: " ").first else { return nil }
-        return Double(first)
     }
 }
 

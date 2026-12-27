@@ -22,4 +22,12 @@ pnpm install
 pnpm test
 ```
 
-After every edit to `shared/catalog/catalog.json`, run `pnpm update-catalog`. It sets the new catalog version, regenerates the schedules and copies everything into the iOS app. Don't edit the version by hand.
+After every edit to `shared/catalog/catalog.json`, run `pnpm update-catalog`. It sets the new catalog version, regenerates the schedules and copies everything into the iOS app. The app's schedules are compressed; read the ones in `shared/schedules/` instead. Don't edit the version by hand.
+
+## Is the catalog getting too big?
+```sh
+cd ios/Packages/UI
+xcodebuild test -scheme UI -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:UITests/CatalogPerformanceTests | grep -A8 Milliseconds
+```
+
+This prints how long the app's work with the station lists takes now, and with 10 and 50 times the stations. The test fails if 10 times would be too slow.

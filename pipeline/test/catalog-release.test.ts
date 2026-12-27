@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import {
-  catalogContentHash, formatSchedule, isCatalogVersion, nextCatalogVersion, readScheduleFiles, scheduleFiles,
-  type CatalogLock,
+  catalogContentHash, formatSchedule, isCatalogVersion, nextCatalogVersion, readCompressedScheduleFiles,
+  readScheduleFiles, scheduleFiles, type CatalogLock,
 } from "../src/catalog-release.js";
 import {
   APP_CATALOG_PATH, APP_SCHEDULES_DIR, CATALOG_LOCK_PATH, CATALOG_PATH, SCHEDULES_DIR,
@@ -96,11 +96,13 @@ describe("released catalog (fix: run `pnpm update-catalog` in pipeline/)", () =>
     expect(readFileSync(APP_CATALOG_PATH, "utf-8") === catalogText).toBe(true);
   });
 
-  it.each([["shared/schedules", SCHEDULES_DIR], ["the app", APP_SCHEDULES_DIR]])(
-    "has up-to-date schedules in %s",
-    (_, dir) => {
-      const expected = scheduleFiles(catalog, readScheduleFiles(SCHEDULES_DIR));
-      expect(changedFiles(expected, readScheduleFiles(dir))).toEqual([]);
-    },
-  );
+  it("has up-to-date schedules in shared/schedules", () => {
+    const current = readScheduleFiles(SCHEDULES_DIR);
+    expect(changedFiles(scheduleFiles(catalog, current), current)).toEqual([]);
+  });
+
+  it("has the same schedules in the app, all compressed", () => {
+    expect(changedFiles(readScheduleFiles(SCHEDULES_DIR), readCompressedScheduleFiles(APP_SCHEDULES_DIR))).toEqual([]);
+    expect([...readScheduleFiles(APP_SCHEDULES_DIR).keys()]).toEqual([]);
+  });
 });

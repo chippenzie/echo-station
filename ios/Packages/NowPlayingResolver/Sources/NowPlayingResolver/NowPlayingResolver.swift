@@ -93,12 +93,13 @@ public final class BundledScheduleRepository: @unchecked Sendable {
     public init() {}
 
     public func loadSchedule(stationId: String, year: Int) throws -> Schedule {
-        let name = "\(stationId)-\(year)"
-        guard let url = Bundle.module.url(forResource: name, withExtension: "json") else {
-            throw ScheduleError.fileNotFound("\(name).json")
+        let name = "\(stationId)-\(year).json"
+        guard let url = Bundle.module.url(forResource: name, withExtension: "deflate") else {
+            throw ScheduleError.fileNotFound("\(name).deflate")
         }
-        let data = try Data(contentsOf: url)
-        return try JSONDecoder().decode(Schedule.self, from: data)
+        // Compressed by the pipeline's `update-catalog`; `.zlib` here means raw DEFLATE.
+        let json = try NSData(contentsOf: url).decompressed(using: .zlib)
+        return try JSONDecoder().decode(Schedule.self, from: json as Data)
     }
 }
 
