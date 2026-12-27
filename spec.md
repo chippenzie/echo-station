@@ -393,7 +393,7 @@ For each (station, year), generate `rotationWeeks` (default 4) full weeks, Monda
 3. **Break:** add 1–3 era-matched commercials/jingles (year ± 2), then a short static entry (~1–2 s; the sound is bundled in the app), then advance. *(The generator still emits these entries and the golden fixtures include them; the client currently ignores them, see §9.2.)*
 4. Repeat to the end of the week. The last item is trimmed at Sunday 24:00, and the next week starts cleanly.
 
-Only (station, year) pairs with material are generated. Size estimate: about 1,000 entries per week, so a few hundred KB per file before gzip.
+Only (station, year) pairs with material are generated. Size estimate: about 1,000 entries per week, so a few hundred KB per file before gzip. Files are written with one line per entry, so they can be read in an editor and diffs show which entries changed.
 
 ### 9.2 Lookup (clients)
 ```

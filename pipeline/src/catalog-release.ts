@@ -39,6 +39,18 @@ export function catalogContentHash(catalog: Catalog): string {
 
 const PROGRAM_TYPES = new Set(["aircheck", "news", "special_event"]);
 
+/** A schedule as JSON with one line per entry, so people can read it and diffs show what changed. */
+export function formatSchedule({ weeks, ...rest }: Schedule): string {
+  const fields = (object: object) =>
+    Object.entries(object).map(([key, value]) => `${JSON.stringify(key)}: ${JSON.stringify(value)}`);
+  const weekTexts = weeks.map(week => {
+    const entries = week.map(entry => `      {${fields(entry).join(", ")}}`);
+    return `    [\n${entries.join(",\n")}\n    ]`;
+  });
+  const header = fields(rest).map(field => `  ${field},\n`).join("");
+  return `{\n${header}  "weeks": [\n${weekTexts.join(",\n")}\n  ]\n}\n`;
+}
+
 /** File name → contents of the schedule for every station and year with material. A schedule that
  *  comes out the same as its `current` file keeps that file, including the version it changed in. */
 export function scheduleFiles(catalog: Catalog, current: ReadonlyMap<string, string>): Map<string, string> {
@@ -55,11 +67,13 @@ export function scheduleFiles(catalog: Catalog, current: ReadonlyMap<string, str
     if (!schedule) continue;
     const currentText = current.get(name);
     if (currentText) {
-      const { catalogVersion } = JSON.parse(currentText) as Schedule;
-      const unchanged = JSON.stringify({ ...schedule, catalogVersion }) + "\n" === currentText;
+      // Compared as data, so a change of layout doesn't count.
+      const existing = JSON.parse(currentText) as Schedule;
+      const { catalogVersion } = existing;
+      const unchanged = JSON.stringify({ ...schedule, catalogVersion }) === JSON.stringify(existing);
       if (unchanged) schedule.catalogVersion = catalogVersion;
     }
-    files.set(name, JSON.stringify(schedule) + "\n");
+    files.set(name, formatSchedule(schedule));
   }
   return files;
 }

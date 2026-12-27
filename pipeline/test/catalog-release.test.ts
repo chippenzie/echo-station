@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import {
-  catalogContentHash, isCatalogVersion, nextCatalogVersion, readScheduleFiles, scheduleFiles,
+  catalogContentHash, formatSchedule, isCatalogVersion, nextCatalogVersion, readScheduleFiles, scheduleFiles,
   type CatalogLock,
 } from "../src/catalog-release.js";
 import {
   APP_CATALOG_PATH, APP_SCHEDULES_DIR, CATALOG_LOCK_PATH, CATALOG_PATH, SCHEDULES_DIR,
 } from "../src/paths.js";
+import { generateSchedule } from "../src/scheduler/index.js";
 import type { Catalog } from "../src/types.js";
 
 const catalogText = readFileSync(CATALOG_PATH, "utf-8");
@@ -52,6 +53,15 @@ describe("catalog version", () => {
 function changedFiles(a: Map<string, string>, b: Map<string, string>): string[] {
   return [...new Set([...a.keys(), ...b.keys()])].filter(name => a.get(name) !== b.get(name)).sort();
 }
+
+describe("formatSchedule", () => {
+  it("puts each entry on its own line without changing the data", () => {
+    const schedule = generateSchedule({ catalog, stationId: "kya", year: 1967 })!;
+    const text = formatSchedule(schedule);
+    expect(JSON.parse(text)).toEqual(schedule);
+    expect(text.split("\n").filter(line => line.includes('"startSec"'))).toHaveLength(schedule.weeks.flat().length);
+  });
+});
 
 describe("schedules after a catalog update", () => {
   const before = scheduleFiles(catalog, new Map());
