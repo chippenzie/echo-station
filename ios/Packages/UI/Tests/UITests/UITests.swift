@@ -203,6 +203,23 @@ import Testing
         #expect(catalog.listings(forStation: "top40-mix").map(\.year) == [1966, 1967, 1969, 1970, 1971, 1972])
     }
 
+    @Test func searchMatchesStationCityAndYear() async throws {
+        let catalog = try await BundledCatalogRepository().loadCatalog()
+        func search(_ query: String) -> [String] {
+            catalog.listings(matching: query).map { "\($0.name) \($0.year)" }
+        }
+        #expect(search("wrko") == ["WRKO 1971", "WRKO 1973", "WRKO 1978"])
+        #expect(search(" Boston, MA ") == search("wrko"))
+        #expect(search("detroit") == ["CKLW 1968", "CKLW 1970", "CKLW 1973"])
+        #expect(search("1968") == ["CKLW 1968", "KHJ 1968", "KMPX 1968", "KYA 1968"])
+        #expect(search("68") == search("1968"))
+        #expect(search("new york 1970") == ["WCBS-FM 1970"])
+        #expect(search("WCBS-FM 74") == ["WCBS-FM 1974"])
+        #expect(search("top 40 1966") == ["EchoStation Top 40 Mix 1966"])
+        #expect(search("zzz").isEmpty)
+        #expect(search(" , ").isEmpty)
+    }
+
     @Test func listingHasEveryRecordingInDateOrder() async throws {
         let catalog = try await BundledCatalogRepository().loadCatalog()
         let kya = try #require(catalog.listings(for: 1969).first { $0.name == "KYA" })

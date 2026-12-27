@@ -87,7 +87,7 @@ struct StationRow: View {
                 .fixedSize()
         }
         .disabled(isPlaying)
-        .accessibilityLabel(isPlaying ? "\(listing.name) is playing" : "Listen to \(listing.name)")
+        .accessibilityLabel(isPlaying ? "\(listing.name), \(String(listing.year)) is playing" : "Listen to \(listing.name), \(String(listing.year))")
     }
 
     private var chevron: some View {

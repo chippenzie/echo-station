@@ -128,10 +128,10 @@ Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and 
 Two sections, top to bottom:
 - **Now Playing:** the stream currently playing, as one station row under a "Now Playing" header. The section is hidden while the radio is off.
 - **Station browser:** a wizard with several ways to browse, one step at a time. Now Playing stays on top at every step, the step's title is the back button, and the browser keeps its place when you switch tabs.
+  - **Search:** a field at the top of the browser's first step. Typing replaces the browse options with matching stations, one row for each year, sorted by station name and then year. Every word has to match the start of a word in the station's name or city, or the year ("1970", "197" or "70"), so "new york 1970" narrows to one city and year. Clearing the field brings the options back.
   - **By Year:** lists every year with content and how many stations it has. Choosing a year lists that year's stations, sorted alphabetically by the name shown.
   - **By City:** lists every city with content and how many stations it has, alphabetically. Choosing a city lists its stations, one row for each year, sorted by station name and then year. A station that served two cities is listed under both (CKLW: Windsor, ON and Detroit, MI). Curated channels have no city, so they don't appear here.
   - **By Station:** lists every station with content, alphabetically by the name shown, and how many years it has. Choosing a station lists its years, oldest first. Curated channels are included.
-  - More options to come.
 
 **Station row:** a station looks the same everywhere in the Library tab. The row shows the year (in its decade's accent color), the station and its location. Curated channels have no location. In the browser, the row also has a **Listen** button, which tunes the radio to that station and year (turning it on if it is off, and stopping scan) without leaving the Library tab. It is live tuning, as on the dial: where a station has several recordings for the year, the clock decides which one plays. The button is lit and reads "Playing" for the current station.
 

@@ -1,4 +1,5 @@
 import Catalog
+import Foundation
 
 // MARK: - StationStream
 
@@ -28,6 +29,27 @@ struct StationListing: Identifiable {
     var location: String? { station.city }
     var streams: [StationStream] {
         broadcasts.map { StationStream(year: year, station: station, broadcast: $0) }
+    }
+}
+
+extension StationListing {
+    /// Whether every word is the start of a word in the name or city shown, or matches the year
+    /// ("1970", "197" or just "70").
+    func matches(_ words: [String]) -> Bool {
+        let year = String(year)
+        let ownWords = name.searchWords + (location ?? "").searchWords + [year]
+        return words.allSatisfy { word in
+            ownWords.contains { $0.hasPrefix(word) } || (word.count == 2 && year.hasSuffix(word))
+        }
+    }
+}
+
+extension String {
+    /// The words to search by, without case, accents or punctuation: "New York, NY" is new, york, ny.
+    var searchWords: [String] {
+        folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .split { !$0.isLetter && !$0.isNumber }
+            .map(String.init)
     }
 }
 
@@ -81,6 +103,13 @@ extension CatalogDocument {
     /// Every year we have for a station, oldest first.
     func listings(forStation id: String) -> [StationListing] {
         stations.filter { $0.id == id }.flatMap(listings).sorted(by: Self.nameThenYear)
+    }
+
+    /// The stations and years that match a search, by station name and then year. Empty for a blank search.
+    func listings(matching query: String) -> [StationListing] {
+        let words = query.searchWords
+        guard !words.isEmpty else { return [] }
+        return stations.flatMap(listings).filter { $0.matches(words) }.sorted(by: Self.nameThenYear)
     }
 
     /// The stations with recordings, by name. Includes curated channels.

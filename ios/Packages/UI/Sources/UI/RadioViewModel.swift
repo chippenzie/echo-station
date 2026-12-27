@@ -164,6 +164,11 @@ public final class RadioViewModel {
         catalog?.listings(forStation: id) ?? []
     }
 
+    /// The stations and years that match a search, for the Library tab.
+    func listings(matching query: String) -> [StationListing] {
+        catalog?.listings(matching: query) ?? []
+    }
+
     var stationSummaries: [StationSummary] { catalog?.stationSummaries() ?? [] }
 
     func isPlaying(_ listing: StationListing) -> Bool {

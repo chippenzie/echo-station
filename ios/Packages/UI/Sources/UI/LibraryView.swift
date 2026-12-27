@@ -6,6 +6,7 @@ import SwiftUI
 /// Now Playing stays on top through every step of the browser.
 struct LibraryView: View {
     @Binding var step: BrowserStep
+    @Binding var searchText: String
 
     private let vm = RadioViewModel.shared
     /// The stream being reported. Held here, so the modal stays open if the radio moves on.
@@ -35,6 +36,7 @@ struct LibraryView: View {
             }
             .listStyle(.grouped)
             .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.immediately)
             // Each step starts at the top, where Now Playing is.
             .id(step)
         }
@@ -51,12 +53,14 @@ struct LibraryView: View {
     private var browserRows: some View {
         switch step {
         case .menu:
-            BrowserMenuRow(title: "By Year") { step = .years }
+            BrowserSearchField(text: $searchText)
                 .settingsRow()
-            BrowserMenuRow(title: "By City") { step = .cities }
-                .settingsRow()
-            BrowserMenuRow(title: "By Station") { step = .stations }
-                .settingsRow()
+                .listRowSeparator(.hidden)
+            if searchText.searchWords.isEmpty {
+                menuRows
+            } else {
+                searchResults
+            }
         case .years:
             ForEach(vm.availableYears, id: \.self) { year in
                 BrowserMenuRow(title: String(year),
@@ -84,6 +88,28 @@ struct LibraryView: View {
             }
         case .station(let id, _):
             stationRows(vm.listings(forStation: id))
+        }
+    }
+
+    @ViewBuilder
+    private var menuRows: some View {
+        BrowserMenuRow(title: "By Year") { step = .years }
+            .settingsRow()
+        BrowserMenuRow(title: "By City") { step = .cities }
+            .settingsRow()
+        BrowserMenuRow(title: "By Station") { step = .stations }
+            .settingsRow()
+    }
+
+    @ViewBuilder
+    private var searchResults: some View {
+        let results = vm.listings(matching: searchText)
+        if results.isEmpty {
+            Text("No matching stations")
+                .foregroundStyle(EchoTheme.textSecondary)
+                .settingsRow()
+        } else {
+            stationRows(results)
         }
     }
 

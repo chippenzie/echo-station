@@ -112,3 +112,45 @@ struct BrowserMenuRow: View {
         .buttonStyle(.plain)
     }
 }
+
+// MARK: - BrowserSearchField
+
+/// Searches every station by name, city or year. Results replace the browser's menu.
+struct BrowserSearchField: View {
+    @Binding var text: String
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(EchoTheme.textSecondary)
+                .accessibilityHidden(true)
+            TextField("Search stations", text: $text,
+                      prompt: Text("Station, city or year").foregroundStyle(EchoTheme.textSecondary))
+                .focused($isFocused)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .submitLabel(.search)
+                .accessibilityLabel("Search by station, city or year")
+            if !text.isEmpty {
+                Button { text = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(EchoTheme.textSecondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.leading, 12)
+        .frame(minHeight: 44)
+        .background(
+            RoundedRectangle(cornerRadius: 4)
+                .fill(EchoTheme.badgeBg)
+                .strokeBorder(EchoTheme.divider, lineWidth: 1)
+        )
+        .contentShape(Rectangle())
+        .onTapGesture { isFocused = true }
+    }
+}
