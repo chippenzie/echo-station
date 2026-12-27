@@ -6,7 +6,7 @@
   "required": ["version", "stations", "broadcasts"],
   "additionalProperties": false,
   "properties": {
-    "version": { "type": "integer", "minimum": 1 },
+    "version": { "type": "integer", "minimum": 2026010101, "maximum": 2099123199, "description": "YYYYMMDD##: the date of the update, then a count from 01 for that day" },
     "stations": { "type": "array", "items": { "$ref": "#/$defs/station" } },
     "broadcasts": { "type": "array", "items": { "$ref": "#/$defs/broadcast" } }
   },

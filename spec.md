@@ -166,7 +166,7 @@ The intro ends on the dial, tuned to a default preset (e.g. WABC 1968) with play
 - **Support:** two external links.
   - **Support archive.org:** opens the Internet Archive's [donation page](https://archive.org/donate).
   - **Support EchoStation:** opens [buymeacoffee.com/chippenzie](https://buymeacoffee.com/chippenzie).
-- **About:** credits, Internet Archive attribution, takedown contact, catalog version. The takedown contact tells rights holders to use **Report a stream** (copyright issue) in the Library tab, with a contact email as a fallback. The catalog version and the app version and build number shown here are generated automatically (from the installed catalog and the app's build settings), never typed in by hand or updated by someone at release time.
+- **About:** a one-line description of the app, Internet Archive attribution, takedown contact, catalog version. The takedown contact tells rights holders to find the recording in the Library tab, open its details and tap **Report** (reason: Copyright Issue). That is the only way to report; no contact email is shown. The catalog version and the app version and build number shown here are generated automatically (from the installed catalog and the app's build settings), never typed in by hand or updated by someone at release time.
 
 ## 4c. CarPlay
 Built from CarPlay audio templates (`CPTabBarTemplate`, `CPListTemplate`, `CPNowPlayingTemplate`). Live radio only; no library in the car. The CarPlay scene shares the phone's `RadioViewModel.shared`, so tuning, volume and the crossfade behave identically.
@@ -230,13 +230,20 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 - Commercials and jingles are meant to fill breaks between programs in live mode (see §9). **Currently disabled in the client** (§4.1); the clips stay in the catalog and still appear in the generated schedules.
 
 ### 5.3 Current catalog (hand-made, bundled; Dec 2026)
-`shared/catalog/catalog.json` (copied into the `Catalog` package) is the source of truth: **10 stations, 84 broadcasts**, catalog version 1. Every audio URL was checked with a range request (HTTP 206), and every duration comes from the archive's file metadata.
+`shared/catalog/catalog.json` (copied into the `Catalog` package) is the source of truth: **10 stations, 84 broadcasts**. Every audio URL was checked with a range request (HTTP 206), and every duration comes from the archive's file metadata.
 
 | | |
 |---|---|
 | Stations (9 historical + 1 curated) | KYA 1260 kHz, WABC 770 kHz, CKLW 800 kHz, KHJ 930 kHz, KFRC 610 kHz, WLS 890 kHz, WRKO 680 kHz, KMPX 106.9 MHz, WCBS-FM 101.1 MHz, and the curated "Top 40 Mix" |
 | Program broadcasts | 53 airchecks, dated 1965–1979 (the catalog has no `news` or `special_event` items yet) |
 | Break clips | 18 commercials and 13 jingles, each a short single-file clip |
+
+**Catalog version:** `YYYYMMDD##`, stored as an integer: the date of the update, then a count that starts at `01` each day (`2026122701`, then `2026122702` for a second update on the same day). Versions only go up. **Every change to `catalog.json` gets a new version.** After editing `shared/catalog/catalog.json`, run `pnpm update-catalog` in `pipeline/`; never edit the version by hand. The command:
+1. sets the next version if the content changed (running it again without edits changes nothing), and records the version with a hash of the content in `shared/catalog/catalog.lock.json`
+2. regenerates `shared/schedules/`; only the schedules whose own recordings or break clips changed come out different (§9.1)
+3. copies the catalog and schedules into the iOS packages
+
+The pipeline tests, which also run in CI, fail if the catalog changed without a new version, or if the schedules or the app's copies are out of date. Settings → About reads the version from the installed catalog, so it always shows the current one.
 
 - KYA is the deepest station (18 broadcasts, 9 years); most other station-years have a single broadcast, so "live" mode on those mostly loops one recording.
 - Frequency strings are "1260 kHz" / "106.9 MHz"; the band (AM/FM) is derived from the unit.
@@ -255,7 +262,7 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 - **Catalog pipeline (TypeScript/Node):** queries Internet Archive metadata (advanced search + item metadata APIs), auto-parses station, air date and time of day from identifiers, titles and descriptions, and writes draft entries to a local store (SQLite).
 - **Review tool (small local web UI):** served by the pipeline (e.g. Vite + React front end on a local Node server). Table of draft entries with inline audio preview; fix station, date, time and type, then approve or reject. A `publish` command exports approved entries to the catalog JSON. TypeScript types for the catalog are shared with the future API.
 - **Hosting:** GitHub Pages for now (publish = push to a `gh-pages` branch or a separate data repo); planned move to AWS S3 + CloudFront. Publishing goes through a `PublishTarget` interface (`GitHubPagesTarget`, later `S3Target`), and clients read one configurable base URL, so the move is a config change.
-- **Published catalog:** versioned JSON files (e.g. `catalog/v{n}/stations.json`, `broadcasts.json`, plus a `manifest.json` that points to the current version).
+- **Published catalog:** versioned JSON files (e.g. `catalog/v2026122701/stations.json`, `broadcasts.json`, plus a `manifest.json` that points to the current version).
 - **Scheduler (in the pipeline):** after publishing the catalog, the pipeline generates live schedules (see §9) and publishes them alongside it.
 - **Clients:** fetch the manifest on launch, download the catalog when the version changes, fetch schedules for the station/year being played (cached), and look up what's on now. No scheduling logic on device.
 - **Audio:** always streamed straight from the archive's URLs. We never host, proxy or transcode audio. *(Spike 1 confirmed: archive.org returns HTTP 206 Partial Content on all tested files, so `AVPlayer` can seek to any byte offset directly. Time-to-audio from a cold seek is 1.5–4.0 s. No proxy or server-side caching is needed.)*
@@ -359,13 +366,13 @@ All times in a broadcast's **local time at its station**, stored with an IANA ti
 | field | type | notes |
 |---|---|---|
 | stationId, year | | |
-| catalogVersion | int | |
+| catalogVersion | int | `YYYYMMDD##`, the catalog version in which this schedule last changed (§5.3); older than the catalog's own version if later updates didn't affect it |
 | rotationWeeks | int | e.g. 4: week to use = ISO week number mod 4 |
 | weeks | [[ScheduleEntry]] | each week covers Mon 00:00 → Sun 24:00 local |
 
 **ScheduleEntry**: `startSec` (seconds from Monday 00:00), `broadcastId`, `kind` (`program`, `break_spot`, `static`), `durationSec`.
 
-**CatalogManifest**: `version`, `generatedAt`, file URLs and checksums for the catalog and each schedule file.
+**CatalogManifest**: `version` (the catalog version, `YYYYMMDD##`), `generatedAt`, file URLs and checksums for the catalog and each schedule file.
 
 **On-device only:** `Favorite { stationId | broadcastId, addedAt }`, `PlaybackPosition { broadcastId, positionSec }` (library mode resume).
 
@@ -373,7 +380,7 @@ All times in a broadcast's **local time at its station**, stored with an IANA ti
 Scheduling runs **in the pipeline** (TypeScript), not on device. It moves to the API later with the same code.
 
 ### 9.1 Generation (pipeline)
-For each (station, year), generate `rotationWeeks` (default 4) full weeks, Monday 00:00 → Sunday 24:00 in station-agnostic local time. Seeded PRNG: `seed = hash(stationId, year, weekIndex, catalogVersion)`, so output is reproducible. Starting with the cursor at Monday 00:00:
+For each (station, year), generate `rotationWeeks` (default 4) full weeks, Monday 00:00 → Sunday 24:00 in station-agnostic local time. Seeded PRNG: `seed = hash(stationId, year, weekIndex)`, so output is reproducible. The catalog version is left out on purpose: an update only reshuffles the schedules whose own recordings or break clips changed, and what's on elsewhere stays put. Break clips tagged to every station can still affect many schedules at once. Starting with the cursor at Monday 00:00:
 1. **Pick a program** for the cursor time, loosening the match step by step until a candidate exists:
    1. same weekday + air start within ±30 min of the cursor time
    2. same weekday type (weekday/weekend) + same day part
@@ -396,14 +403,14 @@ nowPlaying(schedule, listenerLocalDateTime) -> (entry, offsetSec, upNext[])
 - Mirrors the listener's local clock: same station, year and time zone means the same moment for everyone.
 - **Break skipping (current client behavior):** if `t` lands in a `break_spot` or `static` entry, the resolver returns the *next `program` entry* with `offsetSec = 0` (wrapping to the week's first program if none follows). `upNext` is computed from that program. Programs already in progress are unaffected, so the "same moment for everyone" property holds for program time; only break time is collapsed. `includeBreaks: true` restores the raw behavior. **Why:** break clips are short; when one finished, the player's end-of-stream handler advanced to the next *station*, and the new tune could land on another break, so the dial ping-ponged between stations. Re-enabling breaks requires making that handler advance to the next *schedule entry on the same station* instead.
 - **Failure handling:** if an audio URL fails, skip to the next entry. Listeners can report a stream as broken from the Library tab (§4b).
-- **Stale schedules:** if the catalog version changed, keep playing the cached schedule until the current item ends, then switch.
+- **Stale schedules:** if a schedule's `catalogVersion` changed, keep playing the cached schedule until the current item ends, then switch.
 - Later API equivalent: `GET /stations/{id}/schedule?year=1968&at=<ISO time>` returns the current entry + up next.
 
 **Alarm clock radio:** deferred to future work (see `future-work.md`). AlarmKit scheduling failed in spike 3 (§12).
 
 ## 10. Testing strategy
 - **Scheduler (highest value, pipeline, Vitest):** unit tests with a fixture catalog: determinism (same inputs, same schedule), tier loosening, no repeats inside the window, breaks inserted correctly, week boundaries, sparse and empty years. Plus property tests (fast-check): no gaps or overlaps, every entry references an approved broadcast.
-- **Lookup conformance:** shared golden vectors in `/shared/fixtures/lookup/*.json` (schedule + local time → expected entry and offset, incl. DST changes and week rollover). iOS (and later Android) must pass them.
+- **Lookup conformance:** shared golden vectors in `/shared/fixtures/lookup/*.json` (schedule + local time → expected entry and offset, incl. DST changes and week rollover). iOS (and later Android) must pass them. Each file holds its own schedule, so catalog updates don't change the expected results.
 - **Catalog:** JSON schema validation in the pipeline and in client tests; decoding tests for every model.
 - **Pipeline:** parser unit tests against a corpus of real archive identifiers/titles (e.g. `KYA_San_Francisco_06-05-70`, `kfrc-san-francisco-rick-shaw-1-17-77`) with expected fields; time-check extractor tests over sample transcript snippets ("it's 7:15", "quarter past seven", "twelve minutes before eight") incl. AM/PM inference; publish dry-run tests (schema-valid output, correct diff); `PublishTarget` contract tests; a nightly link checker for audio URLs.
 - **Playback:** integration tests with a local test audio server (seek, failure skip, interruptions); manual checklist for lock screen and CarPlay (CarPlay Simulator).

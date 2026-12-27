@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeAll } from "vitest";
 import { generateSchedule, nowPlaying, secondsSinceMonday, weekIndex } from "../src/scheduler/index.js";
 import type { Catalog, Schedule } from "../src/types.js";
@@ -198,64 +198,24 @@ describe("nowPlaying", () => {
 // ── Golden fixtures (shared/fixtures/lookup/) ─────────────────────────────────
 
 describe("golden lookup fixtures", () => {
-  const FIXTURE_PATH = new URL(
-    "../../shared/fixtures/lookup/kya-1967.json",
-    import.meta.url,
-  );
-
-  it("generates or verifies the kya-1967 golden fixture", () => {
-    const schedule = generateSchedule({ catalog, stationId: "kya", year: 1967 })!;
-
-    // Timestamps that exercise different days and times of day.
-    const probes: Array<{ label: string; iso: string; tz: string }> = [
-      { label: "Mon 00:00:00 PT", iso: "2026-11-23T00:00:00.000-08:00", tz: "America/Los_Angeles" },
-      { label: "Mon 14:30:00 PT", iso: "2026-11-23T14:30:00.000-08:00", tz: "America/Los_Angeles" },
-      { label: "Wed 09:00:00 PT", iso: "2026-11-25T09:00:00.000-08:00", tz: "America/Los_Angeles" },
-      { label: "Sat 20:15:00 PT", iso: "2026-11-28T20:15:00.000-08:00", tz: "America/Los_Angeles" },
-      { label: "Sun 23:59:59 PT", iso: "2026-11-29T23:59:59.000-08:00", tz: "America/Los_Angeles" },
-    ];
-
-    type Case = {
+  // The fixture holds its own schedule, so catalog updates don't change the expected results.
+  const fixture = JSON.parse(
+    readFileSync(new URL("../../shared/fixtures/lookup/kya-1967.json", import.meta.url), "utf-8"),
+  ) as {
+    schedule: Schedule;
+    cases: Array<{
       label: string;
       iso: string;
       tz: string;
       expected: { broadcastId: string | null; startSec: number; offsetSec: number };
-    };
+    }>;
+  };
 
-    if (existsSync(FIXTURE_PATH)) {
-      // Verify existing fixture
-      const fixture = JSON.parse(readFileSync(FIXTURE_PATH, "utf-8")) as { cases: Case[] };
-      for (const c of fixture.cases) {
-        const result = nowPlaying(schedule, new Date(c.iso), c.tz);
-        expect(result, `no result for ${c.label}`).not.toBeNull();
-        expect(result!.entry.broadcastId, c.label).toBe(c.expected.broadcastId);
-        expect(result!.entry.startSec, c.label).toBe(c.expected.startSec);
-        expect(result!.offsetSec, c.label).toBe(c.expected.offsetSec);
-      }
-    } else {
-      // Generate fixture on first run
-      const cases: Case[] = probes.map(({ label, iso, tz }) => {
-        const result = nowPlaying(schedule, new Date(iso), tz)!;
-        return {
-          label,
-          iso,
-          tz,
-          expected: {
-            broadcastId: result.entry.broadcastId,
-            startSec: result.entry.startSec,
-            offsetSec: result.offsetSec,
-          },
-        };
-      });
-
-      writeFileSync(
-        FIXTURE_PATH,
-        JSON.stringify({ schedule, cases }) + "\n",
-        "utf-8",
-      );
-      console.log(`\nGenerated golden fixture: ${FIXTURE_PATH.pathname}`);
-      // Test passes on first run; subsequent runs verify against the file.
-      expect(cases).toHaveLength(probes.length);
-    }
+  it.each(fixture.cases)("$label", ({ iso, tz, expected }) => {
+    const result = nowPlaying(fixture.schedule, new Date(iso), tz);
+    expect(result).not.toBeNull();
+    expect(result!.entry.broadcastId).toBe(expected.broadcastId);
+    expect(result!.entry.startSec).toBe(expected.startSec);
+    expect(result!.offsetSec).toBe(expected.offsetSec);
   });
 });

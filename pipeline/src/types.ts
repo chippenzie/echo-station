@@ -45,7 +45,7 @@ export interface Broadcast {
 }
 
 export interface Catalog {
-  version: number;
+  version: number; // YYYYMMDD##, set by `pnpm update-catalog`
   stations: Station[];
   broadcasts: Broadcast[];
 }
@@ -62,7 +62,7 @@ export interface ScheduleEntry {
 export interface Schedule {
   stationId: string;
   year: number;
-  catalogVersion: number;
+  catalogVersion: number; // the catalog update this schedule last changed in
   rotationWeeks: number;
   weeks: ScheduleEntry[][];
 }

@@ -11,9 +11,8 @@ struct AboutSection: View {
     var body: some View {
         Section {
             Group {
-                entry("Credits") {
+                entry {
                     Text("EchoStation is a tuner for archived 1960s and 1970s radio broadcasts.")
-                    Text("Made by Chip Harlan, [https://github.com/chippenzie/](https://github.com/chippenzie/)")
                 }
 
                 entry("Internet Archive attribution") {
@@ -22,7 +21,7 @@ struct AboutSection: View {
                 }
 
                 entry("Takedown contact") {
-                    Text("If you hold the rights to a recording and want it removed, open the Library tab, choose \"Report a stream\", and select the copyright option. Tell us which broadcast it is and describe your concern. You can also email [chip.harlan+echostation@gmail.com](mailto:chip.harlan%2Bechostation@gmail.com) with the same details.")
+                    Text("If you hold the rights to a recording and want it removed, open the Library tab, find the recording, open its details and tap \"Report\", then select \"Copyright Issue\" as the reason. Tell us which broadcast it is and describe your concern.")
                     Text("Reported recordings are removed from the catalog in a catalog update.")
                 }
 
@@ -37,16 +36,20 @@ struct AboutSection: View {
         }
     }
 
-    private func entry(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+    private func entry(_ title: String? = nil, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.system(.subheadline, design: .monospaced, weight: .bold))
-                .accessibilityAddTraits(.isHeader)
+            if let title {
+                Text(title)
+                    .font(.system(.subheadline, design: .monospaced, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+            }
             content()
                 .font(.subheadline)
                 .foregroundStyle(EchoTheme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        // Full width, so the separators below short entries reach the side margin.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 4)
     }
 

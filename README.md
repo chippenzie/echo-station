@@ -21,3 +21,5 @@ cd pipeline
 pnpm install
 pnpm test
 ```
+
+After every edit to `shared/catalog/catalog.json`, run `pnpm update-catalog`. It sets the new catalog version, regenerates the schedules and copies everything into the iOS app. Don't edit the version by hand.

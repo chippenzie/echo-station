@@ -20,8 +20,10 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-function makeRng(stationId: string, year: number, weekIndex: number, catalogVersion: number): () => number {
-  const seed = djb2(`${stationId}:${year}:${weekIndex}:${catalogVersion}`);
+// The catalog version is left out on purpose: a schedule should only change when its own
+// recordings or break clips do, not on every catalog update.
+function makeRng(stationId: string, year: number, weekIndex: number): () => number {
+  const seed = djb2(`${stationId}:${year}:${weekIndex}`);
   return mulberry32(seed);
 }
 
@@ -201,7 +203,7 @@ export function generateSchedule(opts: GenerateOptions): Schedule | null {
   const weeks: ScheduleEntry[][] = [];
 
   for (let wi = 0; wi < rotationWeeks; wi++) {
-    const rng = makeRng(stationId, year, wi, catalog.version);
+    const rng = makeRng(stationId, year, wi);
     const lastUsed = new Map<string, number>();
     const entries: ScheduleEntry[] = [];
     let cursor = 0;

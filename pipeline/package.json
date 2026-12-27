@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "generate-schedules": "tsx src/export-schedules.ts"
+    "update-catalog": "tsx src/update-catalog.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

@@ -53,7 +53,9 @@ private func makeResolver(_ schedule: Schedule, broadcasts: [Broadcast] = [],
 // MARK: - Test suite
 
 @Suite struct NowPlayingResolverTests {
-    // Load the schedule from shared/schedules/ in the repo (compact JSON, 1 line).
+    private struct Fixture: Decodable { let schedule: Schedule }
+
+    // The fixture holds its own schedule, so catalog updates don't change the expected results.
     private static let schedule: Schedule = {
         let repoRoot = URL(filePath: #filePath)
             .deletingLastPathComponent() // NowPlayingResolverTests
@@ -62,9 +64,9 @@ private func makeResolver(_ schedule: Schedule, broadcasts: [Broadcast] = [],
             .deletingLastPathComponent() // Packages
             .deletingLastPathComponent() // ios
             .deletingLastPathComponent() // repo root
-        let url = repoRoot.appending(path: "shared/schedules/kya-1967.json")
+        let url = repoRoot.appending(path: "shared/fixtures/lookup/kya-1967.json")
         let data = try! Data(contentsOf: url)
-        return try! JSONDecoder().decode(Schedule.self, from: data)
+        return try! JSONDecoder().decode(Fixture.self, from: data).schedule
     }()
 
     private static let resolver = NowPlayingResolver(

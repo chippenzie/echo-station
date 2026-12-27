@@ -6,7 +6,7 @@
   "required": ["version", "generatedAt", "catalog", "schedules"],
   "additionalProperties": false,
   "properties": {
-    "version": { "type": "integer", "minimum": 1 },
+    "version": { "type": "integer", "minimum": 2026010101, "maximum": 2099123199, "description": "YYYYMMDD##: the date of the update, then a count from 01 for that day" },
     "generatedAt": { "type": "string", "format": "date-time" },
     "profile": { "enum": ["personal", "public"] },
     "catalog": { "$ref": "#/$defs/file" },

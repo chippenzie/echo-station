@@ -14,6 +14,12 @@ import Catalog
         return try JSONDecoder().decode(Broadcast.self, from: Data(json.utf8))
     }
 
+    /// The version Settings → About shows, as YYYYMMDD##.
+    @Test func bundledCatalogHasADateBasedVersion() async throws {
+        let version = try await BundledCatalogRepository().loadCatalog().version
+        #expect(String(version).wholeMatch(of: /20\d\d(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d\d/) != nil)
+    }
+
     @Test func exactDateShowsFullDate() throws {
         let b = try broadcast(airDate: "1967-09-22", precision: "exact")
         #expect(b.airDateDisplay == "September 22, 1967")

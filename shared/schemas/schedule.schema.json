@@ -9,7 +9,7 @@
   "properties": {
     "stationId": { "type": "string" },
     "year": { "type": "integer", "minimum": 1960, "maximum": 1979 },
-    "catalogVersion": { "type": "integer", "minimum": 1 },
+    "catalogVersion": { "type": "integer", "minimum": 2026010101, "maximum": 2099123199, "description": "YYYYMMDD##: the date of the update, then a count from 01 for that day" },
     "rotationWeeks": { "type": "integer", "minimum": 1 },
     "weeks": {
       "type": "array",
