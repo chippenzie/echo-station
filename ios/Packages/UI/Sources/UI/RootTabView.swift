@@ -15,6 +15,8 @@ enum AppTab: String, CaseIterable, Identifiable {
 /// The app's top level: the selected tab's screen with the tab bar below it.
 public struct RootTabView: View {
     @State private var selection: AppTab = .radio
+    // Held here, so the Library tab keeps its place when you switch tabs.
+    @State private var libraryStep: BrowserStep = .menu
     private let vm = RadioViewModel.shared
 
     public init() {}
@@ -24,7 +26,7 @@ public struct RootTabView: View {
             Group {
                 switch selection {
                 case .radio: RadioView()
-                case .library: LibraryView()
+                case .library: LibraryView(step: $libraryStep)
                 case .settings: SettingsView()
                 }
             }

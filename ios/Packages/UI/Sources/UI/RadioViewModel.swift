@@ -27,7 +27,12 @@ public final class RadioViewModel {
     }
 
     public private(set) var loadState: LoadState = .loading
-    public private(set) var nowPlaying: NowPlayingResult?
+    public private(set) var nowPlaying: NowPlayingResult? {
+        didSet { updateTunedStream() }
+    }
+    /// The station, year and recording that `nowPlaying` belongs to. Saved together, because the
+    /// selected station and year change a moment before the recording does.
+    private var tunedStream: StationStream?
     public private(set) var playback: PlaybackController?
     public private(set) var isPowered: Bool = true
     /// Stream volume, 0.0–1.0. Applied immediately to any active playback.
@@ -131,8 +136,38 @@ public final class RadioViewModel {
 
     /// The stream on air, for the Library tab. Nil while the radio is off or nothing is scheduled.
     var nowPlayingStream: StationStream? {
-        guard isPowered, let station = currentStation, let broadcast = nowPlaying?.broadcast else { return nil }
-        return StationStream(year: selectedYear, station: station, broadcast: broadcast)
+        isPowered ? tunedStream : nil
+    }
+
+    private func updateTunedStream() {
+        guard let station = currentStation, let broadcast = nowPlaying?.broadcast else {
+            tunedStream = nil
+            return
+        }
+        tunedStream = StationStream(year: selectedYear, station: station, broadcast: broadcast)
+    }
+
+    /// The stations with recordings from a year, by name, for the Library tab.
+    func listings(for year: Int) -> [StationListing] {
+        catalog?.listings(for: year) ?? []
+    }
+
+    /// Every station and year we have for a city, for the Library tab.
+    func listings(inCity city: String) -> [StationListing] {
+        catalog?.listings(inCity: city) ?? []
+    }
+
+    var cityListings: [CityListing] { catalog?.cityListings() ?? [] }
+
+    /// Every year we have for a station, for the Library tab.
+    func listings(forStation id: String) -> [StationListing] {
+        catalog?.listings(forStation: id) ?? []
+    }
+
+    var stationSummaries: [StationSummary] { catalog?.stationSummaries() ?? [] }
+
+    func isPlaying(_ listing: StationListing) -> Bool {
+        isPowered && selectedYear == listing.year && currentStation?.id == listing.station.id
     }
 
     public func station(for id: String) -> Station? {
@@ -225,11 +260,7 @@ public final class RadioViewModel {
 
         // Set band based on the saved station's frequency, defaulting to FM
         if let savedId, let station = catalog?.stations.first(where: { $0.id == savedId }) {
-            if station.frequency?.hasSuffix("kHz") == true {
-                bandFilter = .am
-            } else {
-                bandFilter = .fm
-            }
+            bandFilter = Self.band(for: station)
         } else {
             // First launch (nothing saved): start on the band of the first station in this year,
             // so a fresh install never lands on an empty "NO SIGNAL" dial.
@@ -383,10 +414,29 @@ public final class RadioViewModel {
               let station = catalog.stations.first(where: { $0.id == preset.stationId }),
               station.id != currentStation?.id else { return }
         selectedYear = preset.year
-        bandFilter = station.frequency?.hasSuffix("kHz") == true ? .am : .fm
+        bandFilter = Self.band(for: station)
         currentStationIndex = stationsForCurrentYear.firstIndex(where: { $0.id == preset.stationId }) ?? 0
         savePosition()
         await tuneCrossfade()
+    }
+
+    /// Tunes the radio to a station from the Library tab, turning it on if it is off.
+    func listen(to listing: StationListing) async {
+        guard !isPlaying(listing) else { return }
+        // Otherwise scan would move on to another station.
+        stopScan()
+        isPowered = true
+        selectedYear = listing.year
+        bandFilter = Self.band(for: listing.station)
+        currentStationIndex = stationsForCurrentYear.firstIndex { $0.id == listing.station.id } ?? 0
+        savePosition()
+        await tuneCrossfade()
+    }
+
+    /// The band whose dial includes a station. Curated channels have no frequency, so only `all` does.
+    static func band(for station: Station) -> BandFilter {
+        guard let frequency = station.frequency else { return .all }
+        return frequency.hasSuffix("kHz") ? .am : .fm
     }
 
     public func randomStation() async {
@@ -413,7 +463,7 @@ public final class RadioViewModel {
               let station = catalog.stations.first(where: { $0.id == pick.stationId }) else { return }
 
         selectedYear = pick.year
-        bandFilter = station.frequency?.hasSuffix("kHz") == true ? .am : .fm
+        bandFilter = Self.band(for: station)
 
         currentStationIndex = stationsForCurrentYear.firstIndex(where: { $0.id == pick.stationId }) ?? 0
         savePosition()

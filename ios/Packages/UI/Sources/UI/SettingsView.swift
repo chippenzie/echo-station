@@ -213,6 +213,8 @@ struct SettingsSectionHeader: View {
 /// Label for a small button in a row, styled like SCAN on the Radio tab, with a full-height tap area.
 struct SmallKeyLabel: View {
     let title: String
+    /// Lit like a saved preset key.
+    var isLit = false
 
     var body: some View {
         Text(title.uppercased())
@@ -222,8 +224,8 @@ struct SmallKeyLabel: View {
             .padding(.vertical, 6)
             .background(
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(EchoTheme.badgeBg)
-                    .strokeBorder(EchoTheme.divider, lineWidth: 1)
+                    .fill(isLit ? EchoTheme.presetSavedBg : EchoTheme.badgeBg)
+                    .strokeBorder(isLit ? EchoTheme.textSecondary : EchoTheme.divider, lineWidth: 1)
             )
             .frame(minHeight: 44)
             .contentShape(Rectangle())

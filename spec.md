@@ -126,14 +126,22 @@ Tab bar: **Radio · Library · Settings**. Presets are set on the Radio tab and 
 
 ### Library tab
 Two sections, top to bottom:
-- **Now Playing:** the stream currently playing, as one stream row under a "Now Playing" header. The section is hidden while the radio is off.
-- **Station browser:** a multi-screen way to browse stations. Not designed yet.
+- **Now Playing:** the stream currently playing, as one station row under a "Now Playing" header. The section is hidden while the radio is off.
+- **Station browser:** a wizard with several ways to browse, one step at a time. Now Playing stays on top at every step, the step's title is the back button, and the browser keeps its place when you switch tabs.
+  - **By Year:** lists every year with content and how many stations it has. Choosing a year lists that year's stations, sorted alphabetically by the name shown.
+  - **By City:** lists every city with content and how many stations it has, alphabetically. Choosing a city lists its stations, one row for each year, sorted by station name and then year. A station that served two cities is listed under both (CKLW: Windsor, ON and Detroit, MI). Curated channels have no city, so they don't appear here.
+  - **By Station:** lists every station with content, alphabetically by the name shown, and how many years it has. Choosing a station lists its years, oldest first. Curated channels are included.
+  - More options to come.
 
-**Stream row:** a stream looks the same everywhere in the Library tab, in Now Playing and in the station browser. The row shows the year (in its decade's accent color), the station and its location. Curated channels have no location. Tapping the row opens a dropdown with:
+**Station row:** a station looks the same everywhere in the Library tab. The row shows the year (in its decade's accent color), the station and its location. Curated channels have no location. In the browser, the row also has a **Listen** button, which tunes the radio to that station and year (turning it on if it is off, and stopping scan) without leaving the Library tab. It is live tuning, as on the dial: where a station has several recordings for the year, the clock decides which one plays. The button is lit and reads "Playing" for the current station.
+
+Tapping the row opens a dropdown with these details, repeated for each recording the station has that year (Now Playing shows only the one on air):
 - **Original Air Date:** shown at the precision we know, e.g. "December 22, 1965", "February 1968" or "1973". Left out if the recording is undated.
 - **File name:** the name of the audio file on archive.org.
 - **View on archive.org:** opens the stream's Internet Archive item page (`sourcePage`).
 - **Report:** opens the "Report a stream" modal. This is the way for listeners and rights holders to raise a copyright concern.
+
+The Now Playing dropdown closes when the stream changes.
 
 **Report a stream (modal):** shows the stream's name, a reason dropdown (Copyright Issue, Dead Stream, Other; required), an optional comments box, and Cancel and Send buttons. Send opens the iOS mail sheet with an email to chip.harlan+echostation@gmail.com already filled in with the stream's details, the reason and the comments; the listener confirms the send there. The app has no server, so it cannot send the email by itself. Without Apple Mail it opens the default mail app, and with no mail app it offers to copy the report. The modal stays on the same stream if the radio changes station.
 

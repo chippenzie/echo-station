@@ -154,3 +154,84 @@ import Testing
         #expect(!url.absoluteString.contains("+"))
     }
 }
+
+@Suite struct StationListingTests {
+    @Test func stationsInAYearAreSortedByName() async throws {
+        let catalog = try await BundledCatalogRepository().loadCatalog()
+        #expect(catalog.listings(for: 1970).map(\.name)
+            == ["CKLW", "EchoStation Top 40 Mix", "KFRC", "KHJ", "KYA", "WCBS-FM", "WLS"])
+        #expect(catalog.listings(for: 1965).map(\.name) == ["KHJ"])
+        #expect(catalog.listings(for: 1975).isEmpty)
+    }
+
+    @Test func citiesAreSortedAndSharedStationsAreInBoth() async throws {
+        let catalog = try await BundledCatalogRepository().loadCatalog()
+        #expect(catalog.cityListings() == [
+            CityListing(name: "Boston, MA", stationCount: 1),
+            CityListing(name: "Chicago, IL", stationCount: 1),
+            CityListing(name: "Detroit, MI", stationCount: 1),
+            CityListing(name: "Los Angeles, CA", stationCount: 1),
+            CityListing(name: "New York, NY", stationCount: 2),
+            CityListing(name: "San Francisco, CA", stationCount: 3),
+            CityListing(name: "Windsor, ON", stationCount: 1),
+        ])
+    }
+
+    @Test func cityListsStationsByNameThenYear() async throws {
+        let catalog = try await BundledCatalogRepository().loadCatalog()
+        #expect(catalog.listings(inCity: "New York, NY").map { "\($0.name) \($0.year)" } == [
+            "WABC 1966", "WABC 1967", "WABC 1971", "WABC 1973", "WABC 1977", "WABC 1978",
+            "WCBS-FM 1969", "WCBS-FM 1970", "WCBS-FM 1974", "WCBS-FM 1979",
+        ])
+        #expect(catalog.listings(inCity: "Detroit, MI").map(\.id) == catalog.listings(inCity: "Windsor, ON").map(\.id))
+    }
+
+    @Test func stationsAreSortedAndIncludeTheMix() async throws {
+        let catalog = try await BundledCatalogRepository().loadCatalog()
+        #expect(catalog.stationSummaries() == [
+            StationSummary(id: "cklw", name: "CKLW", yearCount: 3),
+            StationSummary(id: "top40-mix", name: "EchoStation Top 40 Mix", yearCount: 6),
+            StationSummary(id: "kfrc", name: "KFRC", yearCount: 4),
+            StationSummary(id: "khj", name: "KHJ", yearCount: 7),
+            StationSummary(id: "kmpx", name: "KMPX", yearCount: 2),
+            StationSummary(id: "kya", name: "KYA", yearCount: 9),
+            StationSummary(id: "wabc", name: "WABC", yearCount: 6),
+            StationSummary(id: "wcbs-fm", name: "WCBS-FM", yearCount: 4),
+            StationSummary(id: "wls", name: "WLS", yearCount: 4),
+            StationSummary(id: "wrko", name: "WRKO", yearCount: 3),
+        ])
+        #expect(catalog.listings(forStation: "top40-mix").map(\.year) == [1966, 1967, 1969, 1970, 1971, 1972])
+    }
+
+    @Test func listingHasEveryRecordingInDateOrder() async throws {
+        let catalog = try await BundledCatalogRepository().loadCatalog()
+        let kya = try #require(catalog.listings(for: 1969).first { $0.name == "KYA" })
+        #expect(kya.broadcasts.map(\.airDate) == ["1969-03-31", "1969-04-18", "1969-08-29", "1969-11-04"])
+        #expect(Set(kya.streams.map(\.id)).count == 4)
+    }
+
+    @MainActor
+    @Test func curatedChannelsUseTheAllBand() async throws {
+        let stations = try await BundledCatalogRepository().loadCatalog().stations
+        func band(_ id: String) throws -> RadioViewModel.BandFilter {
+            RadioViewModel.band(for: try #require(stations.first { $0.id == id }))
+        }
+        #expect(try band("kya") == .am)
+        #expect(try band("kmpx") == .fm)
+        #expect(try band("top40-mix") == .all)
+    }
+}
+
+@Suite struct BrowserStepTests {
+    @Test func backWalksToTheMenu() {
+        #expect(BrowserStep.year(1969).title == "1969")
+        #expect(BrowserStep.year(1969).previous == .years)
+        #expect(BrowserStep.years.previous == .menu)
+        #expect(BrowserStep.city("Boston, MA").previous == .cities)
+        #expect(BrowserStep.cities.previous == .menu)
+        #expect(BrowserStep.station(id: "kya", name: "KYA").title == "KYA")
+        #expect(BrowserStep.station(id: "kya", name: "KYA").previous == .stations)
+        #expect(BrowserStep.stations.previous == .menu)
+        #expect(BrowserStep.menu.previous == nil)
+    }
+}

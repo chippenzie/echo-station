@@ -13,3 +13,103 @@ struct StationStream: Identifiable {
     /// Nil for curated channels, which have no city.
     var location: String? { station.city }
 }
+
+// MARK: - StationListing
+
+/// A row in the Library tab: a station in a given year, with every recording we have for it.
+struct StationListing: Identifiable {
+    let year: Int
+    let station: Station
+    let broadcasts: [Broadcast]
+
+    var id: String { "\(station.id):\(year)" }
+    var name: String { station.callSign ?? station.name }
+    /// Nil for curated channels, which have no city.
+    var location: String? { station.city }
+    var streams: [StationStream] {
+        broadcasts.map { StationStream(year: year, station: station, broadcast: $0) }
+    }
+}
+
+extension StationStream {
+    /// The station as a row that holds only this stream.
+    var listing: StationListing { StationListing(year: year, station: station, broadcasts: [broadcast]) }
+}
+
+/// A city in the station browser, with how many stations it has.
+struct CityListing: Identifiable, Equatable {
+    let name: String
+    let stationCount: Int
+
+    var id: String { name }
+}
+
+/// A station in the station browser, with how many years we have for it.
+struct StationSummary: Identifiable, Equatable {
+    let id: String
+    let name: String
+    let yearCount: Int
+}
+
+extension Station {
+    /// The cities a station is listed under. CKLW served two: "Windsor, ON / Detroit, MI".
+    /// Empty for curated channels.
+    var cities: [String] {
+        (city ?? "").components(separatedBy: " / ").filter { !$0.isEmpty }
+    }
+}
+
+extension CatalogDocument {
+    /// The stations with recordings from a year, by name.
+    func listings(for year: Int) -> [StationListing] {
+        stations.flatMap(listings).filter { $0.year == year }.sorted(by: Self.nameThenYear)
+    }
+
+    /// Every station and year we have for a city, by station name and then year.
+    func listings(inCity city: String) -> [StationListing] {
+        stations.filter { $0.cities.contains(city) }.flatMap(listings).sorted(by: Self.nameThenYear)
+    }
+
+    /// The cities with recordings, alphabetically.
+    func cityListings() -> [CityListing] {
+        let cities = stations.filter { !listings(for: $0).isEmpty }.flatMap(\.cities)
+        return Dictionary(grouping: cities, by: { $0 })
+            .map { CityListing(name: $0.key, stationCount: $0.value.count) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// Every year we have for a station, oldest first.
+    func listings(forStation id: String) -> [StationListing] {
+        stations.filter { $0.id == id }.flatMap(listings).sorted(by: Self.nameThenYear)
+    }
+
+    /// The stations with recordings, by name. Includes curated channels.
+    func stationSummaries() -> [StationSummary] {
+        stations.compactMap { station in
+            let years = listings(for: station)
+            return years.first.map { StationSummary(id: station.id, name: $0.name, yearCount: years.count) }
+        }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// One listing for each year a station has recordings from, with recordings in air-date order.
+    private func listings(for station: Station) -> [StationListing] {
+        let programTypes: Set<BroadcastType> = [.aircheck, .news, .specialEvent]
+        let programs = broadcasts.filter { programTypes.contains($0.type) && $0.stationIds.contains(station.id) }
+        let byYear = Dictionary(grouping: programs) { $0.airDate.flatMap { Int($0.prefix(4)) } }
+        return byYear.compactMap { year, broadcasts in
+            year.map {
+                StationListing(year: $0, station: station,
+                               broadcasts: broadcasts.sorted { ($0.airDate ?? "", $0.id) < ($1.airDate ?? "", $1.id) })
+            }
+        }
+    }
+
+    private static func nameThenYear(_ lhs: StationListing, _ rhs: StationListing) -> Bool {
+        switch lhs.name.localizedStandardCompare(rhs.name) {
+        case .orderedAscending: true
+        case .orderedDescending: false
+        case .orderedSame: lhs.year < rhs.year
+        }
+    }
+}
