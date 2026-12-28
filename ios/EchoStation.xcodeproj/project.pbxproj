@@ -42,7 +42,7 @@
 		544929E6BBA3BEB2DFDCEC15 /* CarPlay */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CarPlay; path = Packages/CarPlay; sourceTree = SOURCE_ROOT; };
 		5643B8BAA834200887D624EF /* EchoStationApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EchoStationApp.swift; sourceTree = "<group>"; };
 		5F060221BFC181C90EA9FC3D /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
-		7E0B13F147E6B85D20BDC007 /* EchoStationTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = EchoStationTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7E0B13F147E6B85D20BDC007 /* EchoStationTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EchoStationTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7FDDA4D8D6A3E67963735AAD /* NowPlayingResolver */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NowPlayingResolver; path = Packages/NowPlayingResolver; sourceTree = SOURCE_ROOT; };
 		A4F7AE2D228444D49C217770 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C9F1BDA61057D42C154FF9ED /* Playback */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Playback; path = Packages/Playback; sourceTree = SOURCE_ROOT; };
@@ -200,7 +200,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 2650;
 			};
 			buildConfigurationList = B364FD95736FDD49D92FFDC6 /* Build configuration list for PBXProject "EchoStation" */;
 			developmentRegion = en;
@@ -309,6 +309,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -322,6 +323,7 @@
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
@@ -410,6 +412,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -430,6 +433,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
