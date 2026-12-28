@@ -2,8 +2,7 @@ import SwiftUI
 
 // MARK: - AboutSection
 
-/// The About section of Settings. The attribution and takedown wording went through legal review
-/// (CHI-8), so don't reword it casually.
+/// The About section of Settings. 
 struct AboutSection: View {
     /// Version of the installed catalog; nil if the catalog could not be loaded.
     let catalogVersion: Int?
@@ -25,7 +24,7 @@ struct AboutSection: View {
                     Text("Reported recordings are removed from the catalog in a catalog update.")
                 }
 
-                entry("Catalog version") {
+                entry("App info") {
                     Text(verbatim: "Catalog version \(catalogVersion.map(String.init) ?? "unavailable")")
                     Text(verbatim: "App version \(Self.appVersion) (build \(Self.buildNumber))")
                 }

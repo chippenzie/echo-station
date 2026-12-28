@@ -92,7 +92,7 @@ struct SettingsView: View {
     private var supportSection: some View {
         Section {
             supportLink("Support archive.org", destination: Self.archiveDonationURL)
-            supportLink("Support EchoStation", destination: Self.supportEchoStationURL)
+    //    supportLink("Support EchoStation", destination: Self.supportEchoStationURL)
         } header: {
             SettingsSectionHeader(title: "Support")
         }
