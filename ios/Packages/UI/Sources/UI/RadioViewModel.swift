@@ -617,7 +617,7 @@ public final class RadioViewModel {
         }
     }
 
-    // MARK: Tuning — instant (initial load, no crossfade)
+    // MARK: Tuning — instant (initial load, power on, or radio off; no crossfade)
 
     private func tuneInstant() async {
         playback?.pause()
@@ -632,7 +632,8 @@ public final class RadioViewModel {
         guard let result = resolver.nowPlaying(at: Date(), timeZone: tz) else { return }
         nowPlaying = result
 
-        guard let broadcast = result.broadcast else { return }
+        // A new controller starts playing by itself, so with the radio off only show the station.
+        guard isPowered, let broadcast = result.broadcast else { return }
         let ctrl = PlaybackController(broadcast: broadcast, offsetSec: result.offsetSec)
         ctrl.volume = volume
         ctrl.gain = sleepGain

@@ -90,6 +90,31 @@ import Testing
     }
 }
 
+@MainActor
+@Suite struct PoweredOffTuningTests {
+    @Test func changingBandWhileOffShowsAStationWithoutPlaying() async throws {
+        let vm = RadioViewModel(catalog: try await BundledCatalogRepository().loadCatalog())
+        await vm.togglePower()
+        #expect(!vm.isPowered)
+
+        for band in [RadioViewModel.BandFilter.am, .fm] {
+            await vm.cycleBandFilter()
+            #expect(vm.bandFilter == band)
+            let station = try #require(vm.currentStation)
+            #expect(RadioViewModel.band(for: station) == band)
+            #expect(vm.playback == nil)
+            #expect(!vm.isPowered)
+        }
+
+        // Turning the radio on plays the station that was showing.
+        let shown = vm.currentStation?.id
+        await vm.togglePower()
+        #expect(vm.currentStation?.id == shown)
+        #expect(vm.playback != nil)
+        await vm.togglePower()
+    }
+}
+
 @Suite struct StationStreamTests {
     @Test func showsCallSignAndLocationWhenKnown() async throws {
         let catalog = try await BundledCatalogRepository().loadCatalog()
