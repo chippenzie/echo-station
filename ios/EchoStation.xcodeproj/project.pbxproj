@@ -356,7 +356,7 @@
 				CODE_SIGN_ENTITLEMENTS = Sources/EchoStation/EchoStation.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 108;
+				CURRENT_PROJECT_VERSION = 109;
 				DEVELOPMENT_TEAM = LWXMGNHSWX;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Sources/EchoStation/Info.plist;
@@ -447,7 +447,7 @@
 				CODE_SIGN_ENTITLEMENTS = Sources/EchoStation/EchoStation.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 108;
+				CURRENT_PROJECT_VERSION = 109;
 				DEVELOPMENT_TEAM = LWXMGNHSWX;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Sources/EchoStation/Info.plist;
