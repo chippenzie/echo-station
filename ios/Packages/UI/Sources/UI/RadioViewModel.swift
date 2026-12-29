@@ -298,7 +298,7 @@ public final class RadioViewModel {
             MPMediaItemPropertyTitle: nowPlaying?.broadcast?.displayLabel ?? station.name,
             MPMediaItemPropertyArtist: [station.callSign, station.city]
                 .compactMap { $0 }.joined(separator: " · "),
-            MPMediaItemPropertyAlbumTitle: "EchoStation · \(selectedYear)",
+            MPMediaItemPropertyAlbumTitle: "Echo Station · \(selectedYear)",
             MPNowPlayingInfoPropertyIsLiveStream: true,
             MPNowPlayingInfoPropertyPlaybackRate: 1.0,
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,

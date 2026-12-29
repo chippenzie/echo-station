@@ -11,12 +11,12 @@ struct AboutSection: View {
         Section {
             Group {
                 entry {
-                    Text("EchoStation is a tuner for archived 1960s and 1970s radio broadcasts.")
+                    Text("Echo Station is a tuner for archived 1960s and 1970s radio broadcasts.")
                 }
 
                 entry("Internet Archive attribution") {
-                    Text("All broadcasts are streamed from the Internet Archive ([archive.org](https://archive.org)). EchoStation does not host, proxy, or transcode any audio.")
-                    Text("EchoStation is not affiliated with or endorsed by the Internet Archive. If you enjoy the archive, you can donate to it from the Support section.")
+                    Text("All broadcasts are streamed from the Internet Archive ([archive.org](https://archive.org)). Echo Station does not host, proxy, or transcode any audio.")
+                    Text("Echo Station is not affiliated with or endorsed by the Internet Archive. If you enjoy the archive, you can donate to it from the Support section.")
                 }
 
                 entry("Takedown contact") {

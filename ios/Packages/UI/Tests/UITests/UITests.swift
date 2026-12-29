@@ -153,7 +153,7 @@ import Testing
 
     @Test func emailHasTheReportAndTheStream() async throws {
         let report = try await report(comments: "  Silent after 5 min\n")
-        #expect(report.subject == "EchoStation report: Dead Stream (KYA 1967)")
+        #expect(report.subject == "Echo Station report: Dead Stream (KYA 1967)")
         for text in ["Reason: Dead Stream", "Comments:\nSilent after 5 min\n", "Station: KYA",
                      "Location: San Francisco, CA", "File: KYA San Francisco 09-22-67 (1).mp3",
                      "https://archive.org/details/KYA_San_Francisco_09-22-67",

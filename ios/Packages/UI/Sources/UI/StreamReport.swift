@@ -22,7 +22,7 @@ struct StreamReport {
     let comments: String
     let catalogVersion: Int?
 
-    var subject: String { "EchoStation report: \(reason.rawValue) (\(stream.stationName) \(stream.year))" }
+    var subject: String { "Echo Station report: \(reason.rawValue) (\(stream.stationName) \(stream.year))" }
 
     var body: String {
         let broadcast = stream.broadcast
