@@ -74,7 +74,7 @@ describe("schedules after a catalog update", () => {
   });
 
   it("change only for the station and year that got a recording", () => {
-    const kya = catalog.broadcasts.find(b => b.id === "kya-1967-09-22-p1")!;
+    const kya = catalog.broadcasts.find(b => b.id === "kya-1967-12-09-p1")!;
     const after = update(all => [...all, { ...kya, id: "new", stationIds: ["kya"] }]);
     expect(changedFiles(before, after)).toEqual(["kya-1967.json"]);
     expect(JSON.parse(after.get("kya-1967.json")!).catalogVersion).toBe(2099010101);

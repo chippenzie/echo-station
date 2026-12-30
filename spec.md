@@ -227,13 +227,13 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 - Commercials and jingles are meant to fill breaks between programs in live mode (see §9). **Currently disabled in the client** (§4.1); the clips stay in the catalog and still appear in the generated schedules.
 
 ### 5.3 Current catalog (hand-made, bundled; Dec 2026)
-`shared/catalog/catalog.json` (copied into the `Catalog` package) is the source of truth: **19 stations, 152 broadcasts**. Every audio URL was checked with a range request (HTTP 206), and every duration comes from the archive's file metadata.
+`shared/catalog/catalog.json` (copied into the `Catalog` package) is the source of truth: **19 stations, 143 broadcasts**. Every audio URL was checked with a range request (HTTP 206), and every duration comes from the archive's file metadata.
 
 | | |
 |---|---|
 | AM stations (12) | WQAM 560, KFRC 610, WRKO 680, WABC 770, CKLW 800, WLS 890, KHJ 930, WIBG 990, WCFL 1000, CHUM 1050, XERB 1090, KYA 1260 (kHz) |
 | FM stations (7) | KMET 94.7, KSAN 94.9, WOR-FM 98.7, WCBS-FM 101.1, WNEW-FM 102.7, WBCN 104.1, KMPX 106.9 (MHz) |
-| Program broadcasts | 121 airchecks, dated 1965–1979 (the catalog has no `news` or `special_event` items yet) |
+| Program broadcasts | 112 airchecks, dated 1965–1979 (the catalog has no `news` or `special_event` items yet) |
 | Break clips | 18 commercials and 13 jingles, each a short single-file clip |
 
 **Catalog version:** `YYYYMMDD##`, stored as an integer: the date of the update, then a count that starts at `01` each day (`2026122701`, then `2026122702` for a second update on the same day). Versions only go up. **Every change to `catalog.json` gets a new version.** After editing `shared/catalog/catalog.json`, run `pnpm update-catalog` in `pipeline/`; never edit the version by hand. The command:
@@ -243,7 +243,7 @@ A search for audio matching "aircheck" with dates 1960–1979 returned about 1,1
 
 The pipeline tests, which also run in CI, fail if the catalog changed without a new version, or if the schedules or the app's copies are out of date. Settings → About reads the version from the installed catalog, so it always shows the current one.
 
-- KYA is the deepest station (18 broadcasts, 9 years); most other station-years have a single broadcast, so "live" mode on those mostly loops one recording.
+- KMET (12 broadcasts, 6 years) and KYA (11 broadcasts, 6 years) are the deepest stations; most other station-years have a single broadcast, so "live" mode on those mostly loops one recording.
 - Frequency strings are "1260 kHz" / "106.9 MHz"; the band (AM/FM) is derived from the unit.
 - **Break-clip rule:** a break spot plays an *entire* archive file, so break items must be short single-file clips (vintage commercial/promo reels were cut down to individual spots; jingle packs are instrumental). Generic spots are tagged to all stations; a few are station-specific (WRKO, KHJ). The scheduler picks break spots from within ±2 years of the schedule year and needs `airDate` set on them.
 - **Rights notes:** several 1960s spots use modern brand names (Coca-Cola, Buick, Rambler); the Ronco clips are audio from a TV broadcast. Check these against App Review before any public release.

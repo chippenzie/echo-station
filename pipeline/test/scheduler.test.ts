@@ -102,7 +102,7 @@ describe("generateSchedule", () => {
 
   it("generates schedules for each station+year pair that has material", () => {
     const cases: Array<[string, number]> = [
-      ["kya", 1967], ["kya", 1968], ["kya", 1970], ["kya", 1974],
+      ["kya", 1967], ["kya", 1968], ["kya", 1970], ["kya", 1979],
       ["wabc", 1966], ["wabc", 1977], ["wabc", 1978],
       ["cklw", 1970],
       ["kmpx", 1967],

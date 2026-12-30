@@ -118,7 +118,7 @@ import Testing
 @Suite struct StationStreamTests {
     @Test func showsCallSignAndLocationWhenKnown() async throws {
         let catalog = try await BundledCatalogRepository().loadCatalog()
-        let broadcast = try #require(catalog.broadcasts.first { $0.id == "kya-1967-09-22-p1" })
+        let broadcast = try #require(catalog.broadcasts.first { $0.id == "kya-1967-12-09-p1" })
         let kya = try #require(catalog.stations.first { $0.id == "kya" })
 
         let stream = StationStream(year: 1967, station: kya, broadcast: broadcast)
@@ -128,8 +128,8 @@ import Testing
 
     @Test func fileNameIsDecoded() async throws {
         let catalog = try await BundledCatalogRepository().loadCatalog()
-        let broadcast = try #require(catalog.broadcasts.first { $0.id == "kya-1967-09-22-p1" })
-        #expect(broadcast.fileName == "KYA San Francisco 09-22-67 (1).mp3")
+        let broadcast = try #require(catalog.broadcasts.first { $0.id == "kya-1967-12-09-p1" })
+        #expect(broadcast.fileName == "KYA San Francisco 12-09-67 (1).mp3")
     }
 
     @MainActor
@@ -141,7 +141,7 @@ import Testing
 @Suite struct StreamReportTests {
     private func report(comments: String) async throws -> StreamReport {
         let catalog = try await BundledCatalogRepository().loadCatalog()
-        let broadcast = try #require(catalog.broadcasts.first { $0.id == "kya-1967-09-22-p1" })
+        let broadcast = try #require(catalog.broadcasts.first { $0.id == "kya-1967-12-09-p1" })
         let station = try #require(catalog.stations.first { $0.id == "kya" })
         return StreamReport(stream: StationStream(year: 1967, station: station, broadcast: broadcast),
                             reason: .deadStream, comments: comments, catalogVersion: 3)
@@ -155,9 +155,9 @@ import Testing
         let report = try await report(comments: "  Silent after 5 min\n")
         #expect(report.subject == "Echo Station report: Dead Stream (KYA 1967)")
         for text in ["Reason: Dead Stream", "Comments:\nSilent after 5 min\n", "Station: KYA",
-                     "Location: San Francisco, CA", "File: KYA San Francisco 09-22-67 (1).mp3",
-                     "https://archive.org/details/KYA_San_Francisco_09-22-67",
-                     "Broadcast ID: kya-1967-09-22-p1", "Catalog version: 3"] {
+                     "Location: San Francisco, CA", "File: KYA San Francisco 12-09-67 (1).mp3",
+                     "https://archive.org/details/KYA_San_Francisco_12-09-67",
+                     "Broadcast ID: kya-1967-12-09-p1", "Catalog version: 3"] {
             #expect(report.body.contains(text))
         }
         #expect(try await self.report(comments: " ").body.contains("Comments:\nNone"))
@@ -221,13 +221,13 @@ import Testing
             StationSummary(id: "kmet", name: "KMET", yearCount: 6),
             StationSummary(id: "kmpx", name: "KMPX", yearCount: 2),
             StationSummary(id: "ksan", name: "KSAN", yearCount: 6),
-            StationSummary(id: "kya", name: "KYA", yearCount: 9),
+            StationSummary(id: "kya", name: "KYA", yearCount: 6),
             StationSummary(id: "wabc", name: "WABC", yearCount: 6),
             StationSummary(id: "wbcn", name: "WBCN", yearCount: 3),
             StationSummary(id: "wcbs-fm", name: "WCBS-FM", yearCount: 4),
             StationSummary(id: "wcfl", name: "WCFL", yearCount: 4),
             StationSummary(id: "wibg", name: "WIBG", yearCount: 3),
-            StationSummary(id: "wls", name: "WLS", yearCount: 4),
+            StationSummary(id: "wls", name: "WLS", yearCount: 3),
             StationSummary(id: "wnew-fm", name: "WNEW-FM", yearCount: 7),
             StationSummary(id: "wor-fm", name: "WOR-FM", yearCount: 4),
             StationSummary(id: "wqam", name: "WQAM", yearCount: 3),
