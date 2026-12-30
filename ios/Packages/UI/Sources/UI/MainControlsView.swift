@@ -184,27 +184,33 @@ struct MainControlsView: View {
         .buttonStyle(.plain)
     }
 
-    // Play button is always tappable but dims visually when off
+    // Always looks enabled; the icon shows what a tap does.
     private var playButton: some View {
         Button(action: onPlay) {
-            Text("▶")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(EchoTheme.textPrimary.opacity(isPowered ? 1 : 0.3))
-                .frame(width: 64, height: 52)
-                .background(
-                    RoundedRectangle(cornerRadius: 5)
-                        .fill((isPowered ? cPlayBg : cDimBg).opacity(isPowered ? 1 : 0.5))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 5)
-                                .strokeBorder(
-                                    (isPowered ? cPlayBdr : cDimBdr).opacity(isPowered ? 1 : 0.4),
-                                    lineWidth: 1
-                                )
-                        )
-                )
+            Group {
+                if isPowered {
+                    // Sized to match the height of the ▶ glyph.
+                    Image(systemName: "pause.fill")
+                        .font(.system(size: 11.25, weight: .bold))
+                } else {
+                    Text("▶")
+                        .font(.system(size: 16, weight: .bold))
+                }
+            }
+            .foregroundStyle(EchoTheme.textPrimary)
+            .frame(width: 64, height: 52)
+            .background(
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(cPlayBg)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 5)
+                            .strokeBorder(cPlayBdr, lineWidth: 1)
+                    )
+            )
         }
         .buttonStyle(.plain)
         .animation(.easeInOut(duration: 0.15), value: isPowered)
+        .accessibilityLabel(isPowered ? "Pause" : "Play")
     }
 
     // MARK: Button builders

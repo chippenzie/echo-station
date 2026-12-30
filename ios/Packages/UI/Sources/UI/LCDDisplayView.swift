@@ -141,21 +141,23 @@ struct LCDDisplayView: View {
                 .kerning(0.8)
                 .padding(.top, 8)
 
-            HStack(alignment: .bottom, spacing: 0) {
+            ZStack(alignment: .bottomLeading) {
+                // Holds the row at full height: it is blank with the radio off, and long labels shrink to fit.
+                Text(" ")
+                    .font(.system(size: 15, weight: .bold, design: .monospaced))
+                    .accessibilityHidden(true)
                 if isPowered, let broadcast = nowPlaying?.broadcast {
-                    Text(streamLabel(broadcast))
-                        .font(.system(size: 15, weight: .bold, design: .monospaced))
-                        .foregroundStyle(Color.lcdPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .truncationMode(.tail)
-                    Spacer(minLength: 8)
-                    LCDBarsView(playbackState: playback?.state)
-                        .frame(width: 32, height: 14)
-                } else {
-                    // Blank placeholder keeps the row height consistent
-                    Text(" ")
-                        .font(.system(size: 15, weight: .bold, design: .monospaced))
+                    HStack(alignment: .bottom, spacing: 0) {
+                        Text(streamLabel(broadcast))
+                            .font(.system(size: 15, weight: .bold, design: .monospaced))
+                            .foregroundStyle(Color.lcdPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .truncationMode(.tail)
+                        Spacer(minLength: 8)
+                        LCDBarsView(playbackState: playback?.state)
+                            .frame(width: 32, height: 14)
+                    }
                 }
             }
             .padding(.top, 4)
