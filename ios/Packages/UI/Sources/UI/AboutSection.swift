@@ -24,6 +24,10 @@ struct AboutSection: View {
                     Text("Reported recordings are removed from the catalog in a catalog update.")
                 }
 
+                entry("Credits") {
+                    Text("App icon designed by Sadie Harlan.")
+                }
+
                 entry("App info") {
                     Text(verbatim: "Catalog version \(catalogVersion.map(String.init) ?? "unavailable")")
                     Text(verbatim: "App version \(Self.appVersion) (build \(Self.buildNumber))")
